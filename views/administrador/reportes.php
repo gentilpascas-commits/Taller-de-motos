@@ -1,1314 +1,222 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/../../configuration/load_config.php';
 
 // Protección de acceso
-if (!isset($_SESSION['usuario']) || $_SESSION['rol'] !== 'Administrador') {
+$userRol = strtolower($_SESSION['user']['rol'] ?? ($_SESSION['rol'] ?? ''));
+if ((!isset($_SESSION['id_usuario']) && !isset($_SESSION['usuario'])) || !in_array($userRol, ['admin', 'administrador'])) {
     header("Location: ../login.php");
     exit();
 }
 
-require_once __DIR__ . '/../../configuration/database.php';
+$pdo = Database::getConnection();
 
 // OBTENER RANGO DE FECHAS
 $ano_actual = date('Y');
-$fecha_inicio_default = "$ano_actual-01-01";
-$fecha_fin_default = date('Y-m-d');
+$fecha_inicio = isset($_GET['fecha_inicio']) ? $_GET['fecha_inicio'] : "$ano_actual-01-01";
+$fecha_fin = isset($_GET['fecha_fin']) ? $_GET['fecha_fin'] : date('Y-m-d');
 
-$fecha_inicio = isset($_GET['fecha_inicio']) ? $_GET['fecha_inicio'] : $fecha_inicio_default;
-$fecha_fin = isset($_GET['fecha_fin']) ? $_GET['fecha_fin'] : $fecha_fin_default;
-
-$datetime_inicio = $fecha_inicio . " 00:00:00";
-$datetime_fin = $fecha_fin . " 23:59:59";
-
-// OBTENER TABA ACTUAL
 $tab = isset($_GET['tab']) ? $_GET['tab'] : 'general';
-$valid_tabs = ['general', 'ventas', 'productos', 'clientes', 'inventario'];
-if (!in_array($tab, $valid_tabs)) {
-    $tab = 'general';
-}
 
-// OBTENER FECHA ACTUAL EN ESPAÑOL
-$dias = [
-    1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves',
-    5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'
-];
-$meses = [
-    1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril',
-    5 => 'mayo', 6 => 'junio', 7 => 'julio', 8 => 'agosto',
-    9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre'
-];
-$diaSemana = date('N');
-$mes = date('n');
-$fechaString = $dias[$diaSemana] . ' ' . date('d') . ' de ' . $meses[$mes];
-$horaString = date('h:i a');
+// 1. MÉTIRICAS GENERALES DEL TALLER (motos_bd)
+$stmtFacturas = $pdo->prepare("SELECT COALESCE(SUM(total), 0) FROM facturas WHERE estado = 'pagada' AND DATE(created_at) BETWEEN ? AND ?");
+$stmtFacturas->execute([$fecha_inicio, $fecha_fin]);
+$totalIngresos = (float)$stmtFacturas->fetchColumn();
 
-// EJECUTAR CONSULTAS EN FUNCIÓN DE LA PESTAÑA SELECCIONADA
-$stat1_name = $stat1_value = $stat1_desc = $stat1_icon = $stat1_bg = "";
-$stat2_name = $stat2_value = $stat2_desc = $stat2_icon = $stat2_bg = "";
-$stat3_name = $stat3_value = $stat3_desc = $stat3_icon = $stat3_bg = "";
+$stmtOrdenes = $pdo->prepare("SELECT COUNT(*) FROM ordenes_trabajo WHERE estado = 'completado' AND DATE(created_at) BETWEEN ? AND ?");
+$stmtOrdenes->execute([$fecha_inicio, $fecha_fin]);
+$ordenesCompletadas = (int)$stmtOrdenes->fetchColumn();
 
-$colorPalette = ['#6f2dbd', '#f72585', '#3f37c9', '#b5179e', '#009688', '#fd7e14'];
+$stmtClientes = $pdo->prepare("SELECT COUNT(DISTINCT id_cliente) FROM facturas WHERE DATE(created_at) BETWEEN ? AND ?");
+$stmtClientes->execute([$fecha_inicio, $fecha_fin]);
+$clientesAtendidos = (int)$stmtClientes->fetchColumn();
 
-if ($tab === 'general') {
-    // -------------------------------------------------------------
-    // PESTAÑA: RESUMEN GENERAL
-    // -------------------------------------------------------------
-    
-    // 1. Ventas Totales
-    $stmtV = $conn->prepare("SELECT SUM(total) as total FROM venta WHERE estado = 'Completada' AND fecha_Venta BETWEEN ? AND ?");
-    $stmtV->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtV->execute();
-    $resV = $stmtV->get_result()->fetch_assoc();
-    $ventasTotales = (float)($resV['total'] ?? 0.00);
-    $stmtV->close();
+$stmtStockCritico = $pdo->query("SELECT COUNT(*) FROM repuestos WHERE stock < 5");
+$stockCritico = (int)$stmtStockCritico->fetchColumn();
 
-    // 2. Productos Vendidos
-    $stmtP = $conn->prepare("SELECT SUM(dv.cantidad) as total FROM detalle_venta dv JOIN venta v ON dv.id_Venta = v.id_Venta WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?");
-    $stmtP->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtP->execute();
-    $resP = $stmtP->get_result()->fetch_assoc();
-    $productosVendidos = (int)($resP['total'] ?? 0);
-    $stmtP->close();
+// 2. TENDENCIA DE FACTURACIÓN DIARIA PARA GRÁFICO
+$stmtGrafico = $pdo->prepare("
+    SELECT DATE(created_at) as fecha, SUM(total) as total_dia 
+    FROM facturas 
+    WHERE estado = 'pagada' AND DATE(created_at) BETWEEN ? AND ? 
+    GROUP BY DATE(created_at) 
+    ORDER BY fecha ASC
+");
+$stmtGrafico->execute([$fecha_inicio, $fecha_fin]);
+$datosGrafico = $stmtGrafico->fetchAll();
 
-    // 3. Clientes Atendidos
-    $stmtC = $conn->prepare("SELECT COUNT(DISTINCT v.id_Cliente) as total FROM venta v WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?");
-    $stmtC->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtC->execute();
-    $resC = $stmtC->get_result()->fetch_assoc();
-    $clientesAtendidos = (int)($resC['total'] ?? 0);
-    $stmtC->close();
+// 3. CATEGORÍAS DE REPUESTOS Y STOCK
+$stmtCategorias = $pdo->query("SELECT categoria, SUM(stock) as total_stock, SUM(stock * precio) as valor_total FROM repuestos GROUP BY categoria");
+$datosCategorias = $stmtCategorias->fetchAll();
 
-    // Métricas para las Tarjetas
-    $stat1_name = "Ventas Totales";
-    $stat1_value = "$" . number_format($ventasTotales, 0, ',', '.');
-    $stat1_desc = "Ventas Completadas";
-    $stat1_icon = "fa-solid fa-bag-shopping";
-    $stat1_bg = "#ffd6ff";
+// 4. ÚLTIMAS FACTURAS EMITIDAS
+$stmtUltimasFacturas = $pdo->prepare("
+    SELECT f.*, u.nombre as cliente_nombre, m.marca, m.modelo, m.placa 
+    FROM facturas f 
+    JOIN usuarios u ON f.id_cliente = u.id 
+    JOIN ordenes_trabajo o ON f.id_orden = o.id 
+    JOIN motocicletas m ON o.id_moto = m.id 
+    ORDER BY f.created_at DESC LIMIT 10
+");
+$stmtUltimasFacturas->execute();
+$ultimasFacturas = $stmtUltimasFacturas->fetchAll();
 
-    $stat2_name = "Productos Vendidos";
-    $stat2_value = number_format($productosVendidos, 0, ',', '.');
-    $stat2_desc = "Unidades Vendidas";
-    $stat2_icon = "fa-solid fa-box";
-    $stat2_bg = "#ffd8eb";
-
-    $stat3_name = "Clientes Atendidos";
-    $stat3_value = number_format($clientesAtendidos, 0, ',', '.');
-    $stat3_desc = "Clientes Registrados";
-    $stat3_icon = "fa-solid fa-user";
-    $stat3_bg = "#e2e2ff";
-
-    // Gráfico de Línea: Ventas diarias
-    $stmtLine = $conn->prepare("SELECT DATE(fecha_Venta) as fecha, SUM(total) as total_dia FROM venta WHERE estado = 'Completada' AND fecha_Venta BETWEEN ? AND ? GROUP BY DATE(fecha_Venta) ORDER BY fecha ASC");
-    $stmtLine->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtLine->execute();
-    $resLine = $stmtLine->get_result();
-
-    $diasArray = [];
-    $ventasDiaArray = [];
-    $diasSemanaES = ['Sun'=>'Dom', 'Mon'=>'Lun', 'Tue'=>'Mar', 'Wed'=>'Mié', 'Thu'=>'Jue', 'Fri'=>'Vie', 'Sat'=>'Sáb'];
-
-    while ($row = $resLine->fetch_assoc()) {
-        $fechaObj = strtotime($row['fecha']);
-        $diaES = $diasSemanaES[date('D', $fechaObj)] ?? date('D', $fechaObj);
-        $diasArray[] = $diaES . ' ' . date('d', $fechaObj);
-        $ventasDiaArray[] = (float)$row['total_dia'];
-    }
-    $stmtLine->close();
-    if (empty($diasArray)) {
-        $diasArray = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-        $ventasDiaArray = [0, 0, 0, 0, 0, 0, 0];
-    }
-
-    // Gráfico de Dona: Ventas por categoría
-    $stmtDonut = $conn->prepare("
-        SELECT p.unidad_Medida as categoria, SUM(dv.subtotal) as total_ventas
-        FROM detalle_venta dv
-        JOIN producto p ON dv.id_Producto = p.id_Producto
-        JOIN venta v ON dv.id_Venta = v.id_Venta
-        WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?
-        GROUP BY p.unidad_Medida
-        ORDER BY total_ventas DESC
-    ");
-    $stmtDonut->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtDonut->execute();
-    $resDonut = $stmtDonut->get_result();
-
-    $categoriasArray = [];
-    $totalesCatArray = [];
-    $totalVentasGeneral = 0;
-
-    while ($row = $resDonut->fetch_assoc()) {
-        $cat = $row['categoria'] ? $row['categoria'] : 'Otros';
-        $total_cat = (float)$row['total_ventas'];
-        $categoriasArray[] = $cat;
-        $totalesCatArray[] = $total_cat;
-        $totalVentasGeneral += $total_cat;
-    }
-    $stmtDonut->close();
-
-    $leyendas = [];
-    foreach ($categoriasArray as $i => $cat) {
-        $total_cat = $totalesCatArray[$i];
-        $pct = $totalVentasGeneral > 0 ? round(($total_cat / $totalVentasGeneral) * 100) : 0;
-        $leyendas[] = [
-            'categoria' => $cat,
-            'total' => $total_cat,
-            'porcentaje' => $pct,
-            'color' => $colorPalette[$i % count($colorPalette)]
-        ];
-    }
-
-} elseif ($tab === 'ventas') {
-    // -------------------------------------------------------------
-    // PESTAÑA: VENTAS
-    // -------------------------------------------------------------
-
-    // 1. Ventas Realizadas (Conteo)
-    $stmtCount = $conn->prepare("SELECT COUNT(*) as total_cant, AVG(total) as avg_t FROM venta WHERE estado = 'Completada' AND fecha_Venta BETWEEN ? AND ?");
-    $stmtCount->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtCount->execute();
-    $resCount = $stmtCount->get_result()->fetch_assoc();
-    $ventasCant = (int)($resCount['total_cant'] ?? 0);
-    $ticketPromedio = (float)($resCount['avg_t'] ?? 0.00);
-    $stmtCount->close();
-
-    // 2. Método preferido
-    $stmtMetodo = $conn->prepare("SELECT metodo_Pago, COUNT(*) as count FROM venta WHERE estado = 'Completada' AND fecha_Venta BETWEEN ? AND ? GROUP BY metodo_Pago ORDER BY count DESC LIMIT 1");
-    $stmtMetodo->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtMetodo->execute();
-    $resMetodo = $stmtMetodo->get_result()->fetch_assoc();
-    $metodoPreferido = $resMetodo ? $resMetodo['metodo_Pago'] : 'Efectivo';
-    $stmtMetodo->close();
-
-    // Métricas Tarjetas
-    $stat1_name = "Ventas Realizadas";
-    $stat1_value = number_format($ventasCant, 0, ',', '.');
-    $stat1_desc = "Transacciones en el periodo";
-    $stat1_icon = "fa-solid fa-cart-shopping";
-    $stat1_bg = "#e2e2ff";
-
-    $stat2_name = "Ticket Promedio";
-    $stat2_value = "$" . number_format($ticketPromedio, 0, ',', '.');
-    $stat2_desc = "Gasto promedio por cliente";
-    $stat2_icon = "fa-solid fa-calculator";
-    $stat2_bg = "#ffd6ff";
-
-    $stat3_name = "Método Preferido";
-    $stat3_value = htmlspecialchars($metodoPreferido);
-    $stat3_desc = "Método de pago principal";
-    $stat3_icon = "fa-solid fa-credit-card";
-    $stat3_bg = "#ffd8eb";
-
-    // Gráfico de Línea: Ventas diarias
-    $stmtLine = $conn->prepare("SELECT DATE(fecha_Venta) as fecha, SUM(total) as total_dia FROM venta WHERE estado = 'Completada' AND fecha_Venta BETWEEN ? AND ? GROUP BY DATE(fecha_Venta) ORDER BY fecha ASC");
-    $stmtLine->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtLine->execute();
-    $resLine = $stmtLine->get_result();
-
-    $diasArray = [];
-    $ventasDiaArray = [];
-    $diasSemanaES = ['Sun'=>'Dom', 'Mon'=>'Lun', 'Tue'=>'Mar', 'Wed'=>'Mié', 'Thu'=>'Jue', 'Fri'=>'Vie', 'Sat'=>'Sáb'];
-
-    while ($row = $resLine->fetch_assoc()) {
-        $fechaObj = strtotime($row['fecha']);
-        $diaES = $diasSemanaES[date('D', $fechaObj)] ?? date('D', $fechaObj);
-        $diasArray[] = $diaES . ' ' . date('d', $fechaObj);
-        $ventasDiaArray[] = (float)$row['total_dia'];
-    }
-    $stmtLine->close();
-    if (empty($diasArray)) {
-        $diasArray = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-        $ventasDiaArray = [0, 0, 0, 0, 0, 0, 0];
-    }
-
-    // Gráfico de Dona: Ventas por Método de Pago
-    $stmtMetodos = $conn->prepare("SELECT metodo_Pago, SUM(total) as total_metodo FROM venta WHERE estado = 'Completada' AND fecha_Venta BETWEEN ? AND ? GROUP BY metodo_Pago");
-    $stmtMetodos->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtMetodos->execute();
-    $resMetodos = $stmtMetodos->get_result();
-
-    $metodosArray = [];
-    $totalesMetodoArray = [];
-    $totalVentasMetodo = 0;
-
-    while ($row = $resMetodos->fetch_assoc()) {
-        $metodosArray[] = $row['metodo_Pago'];
-        $total_m = (float)$row['total_metodo'];
-        $totalesMetodoArray[] = $total_m;
-        $totalVentasMetodo += $total_m;
-    }
-    $stmtMetodos->close();
-
-    $leyendasMetodo = [];
-    foreach ($metodosArray as $i => $metodo) {
-        $total_m = $totalesMetodoArray[$i];
-        $pct = $totalVentasMetodo > 0 ? round(($total_m / $totalVentasMetodo) * 100) : 0;
-        $leyendasMetodo[] = [
-            'metodo' => $metodo,
-            'total' => $total_m,
-            'porcentaje' => $pct,
-            'color' => $colorPalette[$i % count($colorPalette)]
-        ];
-    }
-
-    // Tabla: Últimas Ventas
-    $stmtLastV = $conn->prepare("
-        SELECT v.*, c.nombre, c.apellido 
-        FROM venta v 
-        LEFT JOIN cliente c ON v.id_Cliente = c.id_Cliente 
-        WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ? 
-        ORDER BY v.fecha_Venta DESC 
-        LIMIT 5
-    ");
-    $stmtLastV->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtLastV->execute();
-    $resLastV = $stmtLastV->get_result();
-    $ultimasVentas = [];
-    while ($row = $resLastV->fetch_assoc()) {
-        $row['cliente_nombre'] = $row['nombre'] ? $row['nombre'] . ' ' . $row['apellido'] : 'General / Anónimo';
-        $ultimasVentas[] = $row;
-    }
-    $stmtLastV->close();
-
-} elseif ($tab === 'productos') {
-    // -------------------------------------------------------------
-    // PESTAÑA: PRODUCTOS
-    // -------------------------------------------------------------
-
-    // 1. Unidades vendidas y total ingresos
-    $stmtIngresos = $conn->prepare("
-        SELECT SUM(dv.cantidad) as total_qty, SUM(dv.subtotal) as total_rev 
-        FROM detalle_venta dv 
-        JOIN venta v ON dv.id_Venta = v.id_Venta 
-        WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?
-    ");
-    $stmtIngresos->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtIngresos->execute();
-    $resIngresos = $stmtIngresos->get_result()->fetch_assoc();
-    $unidadesVendidas = (int)($resIngresos['total_qty'] ?? 0);
-    $ingresosProductos = (float)($resIngresos['total_rev'] ?? 0.00);
-    $stmtIngresos->close();
-
-    // 2. Producto estrella
-    $stmtEstrella = $conn->prepare("
-        SELECT p.nombre, SUM(dv.cantidad) as total_qty 
-        FROM detalle_venta dv 
-        JOIN producto p ON dv.id_Producto = p.id_Producto 
-        JOIN venta v ON dv.id_Venta = v.id_Venta 
-        WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?
-        GROUP BY dv.id_Producto 
-        ORDER BY total_qty DESC 
-        LIMIT 1
-    ");
-    $stmtEstrella->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtEstrella->execute();
-    $resEstrella = $stmtEstrella->get_result()->fetch_assoc();
-    $productoEstrella = $resEstrella ? $resEstrella['nombre'] : 'Ninguno';
-    $stmtEstrella->close();
-
-    // Métricas Tarjetas
-    $stat1_name = "Unidades Vendidas";
-    $stat1_value = number_format($unidadesVendidas, 0, ',', '.');
-    $stat1_desc = "Productos despachados";
-    $stat1_icon = "fa-solid fa-boxes-stacked";
-    $stat1_bg = "#ffd8eb";
-
-    $stat2_name = "Producto Estrella";
-    $stat2_value = htmlspecialchars($productoEstrella);
-    $stat2_desc = "Producto con mayor demanda";
-    $stat2_icon = "fa-solid fa-star";
-    $stat2_bg = "#ffd6ff";
-
-    $stat3_name = "Ingresos Generados";
-    $stat3_value = "$" . number_format($ingresosProductos, 0, ',', '.');
-    $stat3_desc = "Facturación total de productos";
-    $stat3_icon = "fa-solid fa-sack-dollar";
-    $stat3_bg = "#e2e2ff";
-
-    // Gráfico de Barras: Top 5 Productos más vendidos
-    $stmtTopProd = $conn->prepare("
-        SELECT p.nombre, SUM(dv.cantidad) as total_qty 
-        FROM detalle_venta dv 
-        JOIN producto p ON dv.id_Producto = p.id_Producto 
-        JOIN venta v ON dv.id_Venta = v.id_Venta 
-        WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?
-        GROUP BY dv.id_Producto 
-        ORDER BY total_qty DESC 
-        LIMIT 5
-    ");
-    $stmtTopProd->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtTopProd->execute();
-    $resTopProd = $stmtTopProd->get_result();
-
-    $prodNombresArray = [];
-    $prodCantidadesArray = [];
-    while ($row = $resTopProd->fetch_assoc()) {
-        $prodNombresArray[] = $row['nombre'];
-        $prodCantidadesArray[] = (int)$row['total_qty'];
-    }
-    $stmtTopProd->close();
-
-    if (empty($prodNombresArray)) {
-        $prodNombresArray = ['Sin datos'];
-        $prodCantidadesArray = [0];
-    }
-
-    // Tabla: Rendimiento de Productos (Top 5)
-    $stmtRend = $conn->prepare("
-        SELECT p.nombre, p.codigo_Producto, p.unidad_Medida, SUM(dv.cantidad) as total_qty, SUM(dv.subtotal) as total_revenue
-        FROM detalle_venta dv
-        JOIN producto p ON dv.id_Producto = p.id_Producto
-        JOIN venta v ON dv.id_Venta = v.id_Venta
-        WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?
-        GROUP BY dv.id_Producto
-        ORDER BY total_qty DESC
-        LIMIT 5
-    ");
-    $stmtRend->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtRend->execute();
-    $resRend = $stmtRend->get_result();
-    $rendimientoProductos = [];
-    while ($row = $resRend->fetch_assoc()) {
-        $rendimientoProductos[] = $row;
-    }
-    $stmtRend->close();
-
-} elseif ($tab === 'clientes') {
-    // -------------------------------------------------------------
-    // PESTAÑA: CLIENTES
-    // -------------------------------------------------------------
-
-    // 1. Clientes Atendidos
-    $stmtClientes = $conn->prepare("SELECT COUNT(DISTINCT v.id_Cliente) as total FROM venta v WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?");
-    $stmtClientes->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtClientes->execute();
-    $resClientes = $stmtClientes->get_result()->fetch_assoc();
-    $clientesAtendidos = (int)($resClientes['total'] ?? 0);
-    $stmtClientes->close();
-
-    // 2. Cliente VIP (Mayor Gasto)
-    $stmtVIP = $conn->prepare("
-        SELECT c.nombre, c.apellido, SUM(v.total) as total_spent 
-        FROM venta v 
-        JOIN cliente c ON v.id_Cliente = c.id_Cliente 
-        WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?
-        GROUP BY v.id_Cliente 
-        ORDER BY total_spent DESC 
-        LIMIT 1
-    ");
-    $stmtVIP->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtVIP->execute();
-    $resVIP = $stmtVIP->get_result()->fetch_assoc();
-    $clienteVIP = $resVIP ? $resVIP['nombre'] . ' ' . $resVIP['apellido'] : 'Ninguno';
-    $clienteVIPGasto = $resVIP ? (float)$resVIP['total_spent'] : 0.00;
-    $stmtVIP->close();
-
-    // 3. Gasto Promedio por Cliente
-    $stmtProm = $conn->prepare("
-        SELECT SUM(total) / COUNT(DISTINCT id_Cliente) as avg_spent 
-        FROM venta 
-        WHERE estado = 'Completada' AND id_Cliente IS NOT NULL AND fecha_Venta BETWEEN ? AND ?
-    ");
-    $stmtProm->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtProm->execute();
-    $resProm = $stmtProm->get_result()->fetch_assoc();
-    $gastoPromedio = (float)($resProm['avg_spent'] ?? 0.00);
-    $stmtProm->close();
-
-    // Métricas Tarjetas
-    $stat1_name = "Clientes Atendidos";
-    $stat1_value = number_format($clientesAtendidos, 0, ',', '.');
-    $stat1_desc = "Han comprado en el periodo";
-    $stat1_icon = "fa-solid fa-users";
-    $stat1_bg = "#e2e2ff";
-
-    $stat2_name = "Cliente VIP";
-    $stat2_value = htmlspecialchars($clienteVIP);
-    $stat2_desc = "Mayor comprador ($" . number_format($clienteVIPGasto, 0, ',', '.') . ")";
-    $stat2_icon = "fa-solid fa-crown";
-    $stat2_bg = "#ffd8eb";
-
-    $stat3_name = "Gasto Promedio";
-    $stat3_value = "$" . number_format($gastoPromedio, 0, ',', '.');
-    $stat3_desc = "Gasto promedio por cliente";
-    $stat3_icon = "fa-solid fa-scale-balanced";
-    $stat3_bg = "#ffd6ff";
-
-    // Gráfico de Barras: Top 5 Clientes con Mayor Gasto
-    $stmtTopC = $conn->prepare("
-        SELECT CONCAT(c.nombre, ' ', c.apellido) as cliente_nombre, SUM(v.total) as total_spent 
-        FROM venta v 
-        JOIN cliente c ON v.id_Cliente = c.id_Cliente 
-        WHERE v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?
-        GROUP BY v.id_Cliente 
-        ORDER BY total_spent DESC 
-        LIMIT 5
-    ");
-    $stmtTopC->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtTopC->execute();
-    $resTopC = $stmtTopC->get_result();
-
-    $clientesNombresArray = [];
-    $clientesMontosArray = [];
-    while ($row = $resTopC->fetch_assoc()) {
-        $clientesNombresArray[] = $row['cliente_nombre'];
-        $clientesMontosArray[] = (float)$row['total_spent'];
-    }
-    $stmtTopC->close();
-
-    if (empty($clientesNombresArray)) {
-        $clientesNombresArray = ['Sin datos'];
-        $clientesMontosArray = [0];
-    }
-
-    // Tabla: Ranking de Clientes (Top 5)
-    $stmtRank = $conn->prepare("
-        SELECT CONCAT(c.nombre, ' ', c.apellido) as cliente_nombre, COUNT(v.id_Venta) as compras_cant, SUM(v.total) as total_spent
-        FROM cliente c
-        LEFT JOIN venta v ON c.id_Cliente = v.id_Cliente AND v.estado = 'Completada' AND v.fecha_Venta BETWEEN ? AND ?
-        GROUP BY c.id_Cliente
-        ORDER BY total_spent DESC
-        LIMIT 5
-    ");
-    $stmtRank->bind_param("ss", $datetime_inicio, $datetime_fin);
-    $stmtRank->execute();
-    $resRank = $stmtRank->get_result();
-    $rankingClientes = [];
-    while ($row = $resRank->fetch_assoc()) {
-        // Consultar deuda pendiente por cliente de forma paralela por rendimiento
-        $idC = $row['total_spent'] ? 1 : 0; // Solo para validar que tenga compras
-        $stmtDeuda = $conn->query("SELECT SUM(saldo_Pendiente) as deuda_p FROM deuda WHERE id_Cliente = (SELECT id_Cliente FROM cliente WHERE CONCAT(nombre, ' ', apellido) = '" . $conn->real_escape_string($row['cliente_nombre']) . "') AND estado != 'Pagada'");
-        $deudaP = ($stmtDeuda && $deudaRow = $stmtDeuda->fetch_assoc()) ? (float)$deudaRow['deuda_p'] : 0.00;
-        
-        $row['total_spent'] = $row['total_spent'] ?? 0.00;
-        $row['deuda_pendiente'] = $deudaP;
-        $rankingClientes[] = $row;
-    }
-    $stmtRank->close();
-
-} elseif ($tab === 'inventario') {
-    // -------------------------------------------------------------
-    // PESTAÑA: INVENTARIO (Datos actuales en stock)
-    // -------------------------------------------------------------
-
-    // 1. Valor compra e ingresos venta esperados
-    $resVal = $conn->query("SELECT SUM(stock_Actual * precio_Compra) as total_compra, SUM(stock_Actual * precio_Venta) as total_venta FROM producto");
-    $vVals = $resVal ? $resVal->fetch_assoc() : ['total_compra' => 0.00, 'total_venta' => 0.00];
-    
-    $inventarioValorCompra = (float)($vVals['total_compra'] ?? 0.00);
-    $inventarioValorVenta = (float)($vVals['total_venta'] ?? 0.00);
-    $margenPesos = $inventarioValorVenta - $inventarioValorCompra;
-    $margenPct = $inventarioValorVenta > 0 ? round(($margenPesos / $inventarioValorVenta) * 100) : 0;
-
-    // Métricas Tarjetas
-    $stat1_name = "Valor de Compra";
-    $stat1_value = "$" . number_format($inventarioValorCompra, 0, ',', '.');
-    $stat1_desc = "Inversión actual en stock";
-    $stat1_icon = "fa-solid fa-hand-holding-dollar";
-    $stat1_bg = "#ffd6ff";
-
-    $stat2_name = "Valor de Venta";
-    $stat2_value = "$" . number_format($inventarioValorVenta, 0, ',', '.');
-    $stat2_desc = "Valor de venta estimado";
-    $stat2_icon = "fa-solid fa-store";
-    $stat2_bg = "#e2e2ff";
-
-    $stat3_name = "Margen Estimado";
-    $stat3_value = "$" . number_format($margenPesos, 0, ',', '.') . " (" . $margenPct . "%)";
-    $stat3_desc = "Ganancia proyectada en stock";
-    $stat3_icon = "fa-solid fa-chart-line";
-    $stat3_bg = "#ffd8eb";
-
-    // Gráfico de Barras: Stock por Categoría (unidad_Medida)
-    $resStockCat = $conn->query("SELECT unidad_Medida as categoria, SUM(stock_Actual) as total_stock FROM producto GROUP BY unidad_Medida ORDER BY total_stock DESC");
-    $stockCategoriasArray = [];
-    $stockTotalesArray = [];
-    if ($resStockCat) {
-        while ($row = $resStockCat->fetch_assoc()) {
-            $stockCategoriasArray[] = $row['categoria'] ? $row['categoria'] : 'Otros';
-            $stockTotalesArray[] = (int)$row['total_stock'];
-        }
-    }
-    if (empty($stockCategoriasArray)) {
-        $stockCategoriasArray = ['Sin Stock'];
-        $stockTotalesArray = [0];
-    }
-
-    // Tabla: Productos con Stock Crítico (stock_Actual <= stock_Minimo)
-    $resCritico = $conn->query("SELECT nombre, codigo_Producto, stock_Actual, stock_Minimo FROM producto WHERE stock_Actual <= stock_Minimo ORDER BY stock_Actual ASC LIMIT 5");
-    $stockCritico = [];
-    if ($resCritico) {
-        while ($row = $resCritico->fetch_assoc()) {
-            $stockCritico[] = $row;
-        }
-    }
-}
+require_once __DIR__ . '/../Layouts/header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="es">
+<div style="display: flex;">
+    <?php require_once __DIR__ . '/../Layouts/sidebar.php'; ?>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reportes | SIVC</title>
+    <main class="main-content" style="flex: 1; padding: 35px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+            <div>
+                <h1 style="margin: 0; font-size: 28px; color: var(--accent);"><i class="fa-solid fa-chart-line"></i> Reportes y KPIs Operativos</h1>
+                <p style="color: var(--text-muted); font-size: 14px;">Análisis de ingresos, órdenes completadas, inventarios y volumen de clientes</p>
+            </div>
+            
+            <!-- Filtro de Fecha -->
+            <form method="GET" action="reportes.php" style="display: flex; gap: 10px; align-items: center; background: var(--bg-card); padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <label style="font-size: 12px; color: var(--text-muted); font-weight: bold;">Desde:</label>
+                <input type="date" name="fecha_inicio" value="<?= htmlspecialchars($fecha_inicio) ?>" style="padding: 6px 10px; font-size: 12px;">
+                <label style="font-size: 12px; color: var(--text-muted); font-weight: bold;">Hasta:</label>
+                <input type="date" name="fecha_fin" value="<?= htmlspecialchars($fecha_fin) ?>" style="padding: 6px 10px; font-size: 12px;">
+                <button type="submit" class="btn-electric" style="padding: 6px 14px; font-size: 12px;"><i class="fa-solid fa-filter"></i> Filtrar</button>
+            </form>
+        </div>
 
-    <!-- Fuentes -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+        <!-- Tarjetas de Indicadores Clave (KPIs) -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 35px;">
+            <div class="card" style="padding: 22px; border-radius: 16px; border-left: 4px solid #10b981; background: var(--bg-card);">
+                <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: bold;">Facturación Total Pagada</div>
+                <div style="font-size: 32px; font-weight: bold; font-family: 'Orbitron', sans-serif; color: #10b981; margin-top: 6px;">$<?= number_format($totalIngresos, 0, ',', '.') ?></div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;"><i class="fa-solid fa-circle-check"></i> En el periodo seleccionado</div>
+            </div>
 
-    <!-- Iconos -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+            <div class="card" style="padding: 22px; border-radius: 16px; border-left: 4px solid #00f3ff; background: var(--bg-card);">
+                <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: bold;">Órdenes Mantenimiento Completadas</div>
+                <div style="font-size: 32px; font-weight: bold; font-family: 'Orbitron', sans-serif; color: #00f3ff; margin-top: 6px;"><?= $ordenesCompletadas ?></div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;"><i class="fa-solid fa-wrench"></i> Motocicletas entregadas</div>
+            </div>
 
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+            <div class="card" style="padding: 22px; border-radius: 16px; border-left: 4px solid #7964ff; background: var(--bg-card);">
+                <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: bold;">Clientes Atendidos</div>
+                <div style="font-size: 32px; font-weight: bold; font-family: 'Orbitron', sans-serif; color: #7964ff; margin-top: 6px;"><?= $clientesAtendidos ?></div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;"><i class="fa-solid fa-user-check"></i> Clientes únicos con factura</div>
+            </div>
 
-    <!-- CSS general -->
-    <link rel="stylesheet" href="../css/style.css">
+            <div class="card" style="padding: 22px; border-radius: 16px; border-left: 4px solid #ff9800; background: var(--bg-card);">
+                <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: bold;">Alertas de Stock Crítico</div>
+                <div style="font-size: 32px; font-weight: bold; font-family: 'Orbitron', sans-serif; color: #ff9800; margin-top: 6px;"><?= $stockCritico ?></div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;"><i class="fa-solid fa-triangle-exclamation"></i> Repuestos con stock < 5</div>
+            </div>
+        </div>
 
-    <!-- CSS Dashboard & Reportes Local (Cache Busted) -->
-    <link rel="stylesheet" href="admi.css/dashboard_admi.css?v=5">
-    <link rel="stylesheet" href="admi.css/reportes_admi.css?v=5">
-    
-    <style>
-        /* Estilos de impresión */
-        @media print {
-            body * {
-                visibility: hidden;
-            }
-            .main-content, .main-content * {
-                visibility: visible;
-            }
-            .main-content {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-            }
-            .sidebar, .mobile-toggle-btn, .report-tabs-bar, .date-selector-row {
-                display: none !important;
-            }
+        <!-- Secciones de Gráficos e Información -->
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 25px; margin-bottom: 35px;">
+            <!-- Gráfico de Tendencia de Ingresos -->
+            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 25px;">
+                <h3 style="margin: 0 0 20px 0; color: var(--text-main); font-size: 18px;"><i class="fa-solid fa-chart-area" style="color: var(--accent);"></i> Tendencia de Ingresos Diarios</h3>
+                <canvas id="chartIngresos" height="140"></canvas>
+            </div>
+
+            <!-- Distribución por Categoría de Repuestos -->
+            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 25px;">
+                <h3 style="margin: 0 0 20px 0; color: var(--text-main); font-size: 18px;"><i class="fa-solid fa-chart-pie" style="color: #ff9800;"></i> Valor por Categoría</h3>
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); text-align: left;">
+                            <th style="padding: 8px 0;">Categoría</th>
+                            <th style="padding: 8px 0;">Stock</th>
+                            <th style="padding: 8px 0; text-align: right;">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($datosCategorias as $cat): ?>
+                            <tr style="border-bottom: 1px solid var(--border-color);">
+                                <td style="padding: 10px 0; font-weight: bold;"><?= htmlspecialchars($cat['categoria']) ?></td>
+                                <td style="padding: 10px 0; color: var(--text-muted);"><?= (int)$cat['total_stock'] ?> unid</td>
+                                <td style="padding: 10px 0; text-align: right; font-weight: bold; color: var(--accent);">$<?= number_format((float)$cat['valor_total'], 0, ',', '.') ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tabla de Últimas Facturas Emisivas -->
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 25px;">
+            <h3 style="margin: 0 0 20px 0; color: var(--text-main); font-size: 18px;"><i class="fa-solid fa-clock-rotate-left" style="color: #10b981;"></i> Últimas Facturas y Servicios Registrados</h3>
+            <table class="moto-table" style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="text-align: left; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 12px;">
+                        <th style="padding: 12px;">Nº FACTURA</th>
+                        <th style="padding: 12px;">CLIENTE</th>
+                        <th style="padding: 12px;">MOTOCICLETA</th>
+                        <th style="padding: 12px;">TOTAL FACTURA</th>
+                        <th style="padding: 12px;">ESTADO</th>
+                        <th style="padding: 12px;">FECHA</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($ultimasFacturas)): ?>
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 30px; color: var(--text-muted);">No hay facturas registradas en la base de datos.</td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($ultimasFacturas as $f): ?>
+                            <tr style="border-bottom: 1px solid var(--border-color);">
+                                <td style="padding: 12px; font-family: 'Orbitron', sans-serif; font-weight: bold; color: var(--accent);">FAC-<?= sprintf('%05d', $f['id']) ?></td>
+                                <td style="padding: 12px;"><strong><?= htmlspecialchars($f['cliente_nombre']) ?></strong></td>
+                                <td style="padding: 12px;"><?= htmlspecialchars($f['marca'] . ' ' . $f['modelo']) ?> (<span style="color: var(--accent);"><?= htmlspecialchars($f['placa']) ?></span>)</td>
+                                <td style="padding: 12px; font-weight: bold; font-family: 'Orbitron', sans-serif; color: #10b981;">$<?= number_format((float)$f['total'], 0, ',', '.') ?></td>
+                                <td style="padding: 12px;">
+                                    <span class="badge <?= $f['estado'] === 'pagada' ? 'badge-listo' : 'badge-diagnostico' ?>"><?= strtoupper($f['estado']) ?></span>
+                                </td>
+                                <td style="padding: 12px; font-size: 12px; color: var(--text-muted);"><?= date('d/m/Y H:i', strtotime($f['created_at'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('chartIngresos').getContext('2d');
+const labels = <?= json_encode(array_column($datosGrafico, 'fecha')) ?>;
+const dataIngresos = <?= json_encode(array_map('floatval', array_column($datosGrafico, 'total_dia'))) ?>;
+
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: labels.length ? labels : ['Sin datos en rango'],
+        datasets: [{
+            label: 'Ingresos ($ COP)',
+            data: dataIngresos.length ? dataIngresos : [0],
+            borderColor: '#00f3ff',
+            backgroundColor: 'rgba(0, 243, 255, 0.15)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#00f3ff',
+            pointRadius: 5
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { labels: { color: '#f1f5f9' } }
+        },
+        scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
         }
-    </style>
-    <?php 
-    require_once __DIR__ . '/../../configuration/load_config.php';
-    aplicarConfiguracionEstilos();
-    ?>
-</head>
+    }
+});
+</script>
 
-<body>
-
-    <div class="dashboard-container">
-
-        <!-- ==========================================
-             SIDEBAR (BARRA LATERAL)
-        =========================================== -->
-        <aside class="sidebar" id="sidebar">
-            <button class="sidebar-toggle-btn" id="sidebarClose">
-                <i class="fa-solid fa-bars"></i>
-            </button>
-
-            <!-- Store Logo -->
-            <div class="sidebar-logo-section">
-                <img src="../../public/img/tienda.png" alt="Doña Marina Logo" class="brand-logo-img">
-                <h2 class="brand-title">DOÑA MARINA</h2>
-                <span class="brand-subtitle">TIENDA DE BARRIO</span>
-            </div>
-
-            <!-- Navigation Links -->
-            <nav class="sidebar-navigation">
-                <a href="dashboar_admi.php" class="sidebar-link-card">
-                    <div class="link-left">
-                        <i class="fa-solid fa-house"></i>
-                        <span>Inicio</span>
-                    </div>
-                    <span class="link-arrow">></span>
-                </a>
-
-                <a href="inventario.php" class="sidebar-link-card">
-                    <div class="link-left">
-                        <i class="fa-solid fa-basket-shopping"></i>
-                        <span>Inventario</span>
-                    </div>
-                    <span class="link-arrow">></span>
-                </a>
-
-                <a href="ventas.php" class="sidebar-link-card">
-                    <div class="link-left">
-                        <i class="fa-solid fa-cart-shopping"></i>
-                        <span>Ventas</span>
-                    </div>
-                    <span class="link-arrow">></span>
-                </a>
-
-                <a href="clientes.php" class="sidebar-link-card">
-                    <div class="link-left">
-                        <i class="fa-solid fa-users"></i>
-                        <span>Clientes</span>
-                    </div>
-                    <span class="link-arrow">></span>
-                </a>
-
-                <a href="vendedores.php" class="sidebar-link-card">
-                    <div class="link-left">
-                        <i class="fa-solid fa-user-tie"></i>
-                        <span>Vendedores</span>
-                    </div>
-                    <span class="link-arrow">></span>
-                </a>
-
-                <a href="reportes.php" class="sidebar-link-card active">
-                    <div class="link-left">
-                        <i class="fa-solid fa-chart-simple"></i>
-                        <span>Reportes</span>
-                    </div>
-                    <span class="link-arrow">></span>
-                </a>
-
-                <a href="configuracion.php" class="sidebar-link-card">
-                    <div class="link-left">
-                        <i class="fa-solid fa-gear"></i>
-                        <span>Configuracion</span>
-                    </div>
-                    <span class="link-arrow">></span>
-                </a>
-            </nav>
-
-            <!-- Logout -->
-            <div class="sidebar-footer-section">
-                <a href="../../controllers/logout.php" class="sidebar-logout-btn">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                    <span>Cerrar sesion</span>
-                </a>
-            </div>
-        </aside>
-
-        <!-- ==========================================
-             MAIN CONTENT
-        =========================================== -->
-        <main class="main-content">
-            <!-- Mobile Toggle Menu -->
-            <button class="mobile-toggle-btn" id="mobileMenu">
-                <i class="fa-solid fa-bars"></i>
-            </button>
-
-            <!-- Header Section -->
-            <header class="header-with-illustration">
-                <div class="welcome-header-text">
-                    <h1 style="font-size: 56px; font-weight: 800; color: #000000; margin: 0;">Reportes</h1>
-                </div>
-                <div class="header-illustration">
-                    <img src="../../public/img/store_shelves_illustration.jpg" alt="Illustration" class="header-illustration-img">
-                </div>
-            </header>
-
-            <!-- Report Tabs -->
-            <section class="tabs-section">
-                <div class="report-tabs-bar">
-                    <div class="tabs-left">
-                        <a href="reportes.php?tab=general" class="tab-pill <?= $tab === 'general' ? 'active' : ''; ?>">Resumen General</a>
-                        <a href="reportes.php?tab=ventas" class="tab-pill <?= $tab === 'ventas' ? 'active' : ''; ?>">Ventas</a>
-                        <a href="reportes.php?tab=productos" class="tab-pill <?= $tab === 'productos' ? 'active' : ''; ?>">Productos</a>
-                        <a href="reportes.php?tab=clientes" class="tab-pill <?= $tab === 'clientes' ? 'active' : ''; ?>">Clientes</a>
-                        <a href="reportes.php?tab=inventario" class="tab-pill <?= $tab === 'inventario' ? 'active' : ''; ?>">Inventario</a>
-                    </div>
-                    <button class="btn-export" onclick="window.print()">
-                        <i class="fa-solid fa-download"></i> Exportar
-                    </button>
-                </div>
-            </section>
-
-            <!-- Date Selector (Omitir para Inventario ya que es tiempo real) -->
-            <?php if ($tab !== 'inventario'): ?>
-                <section class="date-selector-row">
-                    <form action="reportes.php" method="GET" class="date-range-badge" id="dateForm">
-                        <input type="hidden" name="tab" value="<?= htmlspecialchars($tab); ?>">
-                        <i class="fa-regular fa-calendar-days"></i>
-                        <input type="date" name="fecha_inicio" value="<?= $fecha_inicio; ?>" onchange="this.form.submit();" style="border:none; outline:none; font-family:inherit; font-weight:700; color:var(--text-dark); cursor:pointer;">
-                        <span>al</span>
-                        <input type="date" name="fecha_fin" value="<?= $fecha_fin; ?>" onchange="this.form.submit();" style="border:none; outline:none; font-family:inherit; font-weight:700; color:var(--text-dark); cursor:pointer;">
-                    </form>
-                </section>
-            <?php endif; ?>
-
-            <!-- Stat Cards Row -->
-            <section class="report-stats-row">
-                <!-- Card 1 -->
-                <div class="stat-box-card">
-                    <div class="stat-box-icon-circle" style="background-color: <?= $stat1_bg; ?>;">
-                        <i class="<?= $stat1_icon; ?>" style="color: var(--color-pink);"></i>
-                    </div>
-                    <div class="stat-box-details">
-                        <span class="stat-name"><?= $stat1_name; ?></span>
-                        <span class="stat-number"><?= $stat1_value; ?></span>
-                        <span class="stat-desc"><?= $stat1_desc; ?></span>
-                    </div>
-                </div>
-
-                <!-- Card 2 -->
-                <div class="stat-box-card">
-                    <div class="stat-box-icon-circle" style="background-color: <?= $stat2_bg; ?>;">
-                        <i class="<?= $stat2_icon; ?>" style="color: var(--color-magenta);"></i>
-                    </div>
-                    <div class="stat-box-details">
-                        <span class="stat-name"><?= $stat2_name; ?></span>
-                        <span class="stat-number"><?= $stat2_value; ?></span>
-                        <span class="stat-desc"><?= $stat2_desc; ?></span>
-                    </div>
-                </div>
-
-                <!-- Card 3 -->
-                <div class="stat-box-card">
-                    <div class="stat-box-icon-circle" style="background-color: <?= $stat3_bg; ?>;">
-                        <i class="<?= $stat3_icon; ?>" style="color: var(--color-blue);"></i>
-                    </div>
-                    <div class="stat-box-details">
-                        <span class="stat-name"><?= $stat3_name; ?></span>
-                        <span class="stat-number"><?= $stat3_value; ?></span>
-                        <span class="stat-desc"><?= $stat3_desc; ?></span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Conditionally Rendered Content -->
-            <section class="charts-section">
-                
-                <?php if ($tab === 'general'): ?>
-                    <!-- PESTAÑA RESUMEN GENERAL -->
-                    <div class="charts-grid-row">
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Ventas por día</h3>
-                                <select class="chart-header-control" id="lineChartType" onchange="cambiarTipoGrafico(this.value)">
-                                    <option value="line">Gráfico de líneas</option>
-                                    <option value="bar">Gráfico de barras</option>
-                                </select>
-                            </div>
-                            <div style="flex: 1; position: relative; min-height: 260px;">
-                                <canvas id="lineChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Ventas por categoría</h3>
-                            </div>
-                            <div class="donut-chart-container">
-                                <div class="donut-canvas-wrapper">
-                                    <canvas id="donutChart"></canvas>
-                                </div>
-                                <div class="category-legend-list">
-                                    <?php foreach ($leyendas as $item): ?>
-                                        <div class="legend-item">
-                                            <div class="legend-item-left">
-                                                <div class="legend-color-dot" style="background-color: <?= $item['color']; ?>;"></div>
-                                                <span><?= htmlspecialchars($item['categoria']); ?></span>
-                                            </div>
-                                            <div class="legend-item-right">
-                                                <strong><?= $item['porcentaje']; ?>%</strong>
-                                                <span>$<?= number_format($item['total'], 0, ',', '.'); ?></span>
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                            <div class="chart-panel-footer">
-                                <a href="inventario.php" class="btn-detail-link">Ver detalle <i class="fa-solid fa-arrow-right"></i></a>
-                            </div>
-                        </div>
-                    </div>
-
-                <?php elseif ($tab === 'ventas'): ?>
-                    <!-- PESTAÑA VENTAS -->
-                    <div class="charts-grid-row">
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Ventas por día</h3>
-                            </div>
-                            <div style="flex: 1; position: relative; min-height: 280px;">
-                                <canvas id="salesLineChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Métodos de Pago</h3>
-                            </div>
-                            <div class="donut-chart-container" style="margin-bottom: 20px;">
-                                <div class="donut-canvas-wrapper" style="width:130px; height:130px;">
-                                    <canvas id="paymentDonutChart"></canvas>
-                                </div>
-                                <div class="category-legend-list">
-                                    <?php foreach ($leyendasMetodo as $lm): ?>
-                                        <div class="legend-item">
-                                            <div class="legend-item-left">
-                                                <div class="legend-color-dot" style="background-color: <?= $lm['color']; ?>;"></div>
-                                                <span><?= htmlspecialchars($lm['metodo']); ?></span>
-                                            </div>
-                                            <div class="legend-item-right">
-                                                <strong><?= $lm['porcentaje']; ?>%</strong>
-                                                <span>$<?= number_format($lm['total'], 0, ',', '.'); ?></span>
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                            
-                            <!-- Tabla de Últimas Ventas -->
-                            <div class="chart-panel-header" style="margin-top:15px; margin-bottom:10px;">
-                                <h3 style="font-size:13px;">Últimas ventas registradas</h3>
-                            </div>
-                            <div class="report-table-wrapper">
-                                <table class="report-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Fecha</th>
-                                            <th>Cliente</th>
-                                            <th>Método</th>
-                                            <th>Total</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($ultimasVentas as $uv): ?>
-                                            <tr>
-                                                <td><?= date('d/m/H:i', strtotime($uv['fecha_Venta'])); ?></td>
-                                                <td><?= htmlspecialchars($uv['cliente_nombre']); ?></td>
-                                                <td><?= htmlspecialchars($uv['metodo_Pago']); ?></td>
-                                                <td style="font-weight:700;">$<?= number_format($uv['total'], 0, ',', '.'); ?></td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                <?php elseif ($tab === 'productos'): ?>
-                    <!-- PESTAÑA PRODUCTOS -->
-                    <div class="charts-grid-row">
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Top 5 Productos más vendidos</h3>
-                            </div>
-                            <div style="flex: 1; position: relative; min-height: 280px;">
-                                <canvas id="productsBarChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Rendimiento de Productos</h3>
-                            </div>
-                            <div class="report-table-wrapper">
-                                <table class="report-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Producto</th>
-                                            <th>Categoría</th>
-                                            <th>Cant.</th>
-                                            <th>Ingresos</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($rendimientoProductos as $rp): ?>
-                                            <tr>
-                                                <td style="font-weight:700;"><?= htmlspecialchars($rp['nombre']); ?></td>
-                                                <td><span class="category-badge" style="background-color:#f3e6f8; color:#6f2dbd; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;"><?= htmlspecialchars($rp['unidad_Medida']); ?></span></td>
-                                                <td><?= $rp['total_qty']; ?></td>
-                                                <td style="font-weight:700;">$<?= number_format($rp['total_revenue'], 0, ',', '.'); ?></td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="chart-panel-footer">
-                                <a href="inventario.php" class="btn-detail-link">Gestionar inventario <i class="fa-solid fa-arrow-right"></i></a>
-                            </div>
-                        </div>
-                    </div>
-
-                <?php elseif ($tab === 'clientes'): ?>
-                    <!-- PESTAÑA CLIENTES -->
-                    <div class="charts-grid-row">
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Top 5 Clientes con mayor gasto</h3>
-                            </div>
-                            <div style="flex: 1; position: relative; min-height: 280px;">
-                                <canvas id="clientsBarChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Ranking de Compras</h3>
-                            </div>
-                            <div class="report-table-wrapper">
-                                <table class="report-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Cliente</th>
-                                            <th>Compras</th>
-                                            <th>Total Gasto</th>
-                                            <th>Deuda Pend.</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($rankingClientes as $rc): ?>
-                                            <tr>
-                                                <td style="font-weight:700;"><?= htmlspecialchars($rc['cliente_nombre']); ?></td>
-                                                <td><?= $rc['compras_cant']; ?></td>
-                                                <td style="font-weight:700;">$<?= number_format($rc['total_spent'], 0, ',', '.'); ?></td>
-                                                <td style="color:#f72585; font-weight:700;">$<?= number_format($rc['deuda_pendiente'], 0, ',', '.'); ?></td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="chart-panel-footer">
-                                <a href="clientes.php" class="btn-detail-link">Ver clientes <i class="fa-solid fa-arrow-right"></i></a>
-                            </div>
-                        </div>
-                    </div>
-
-                <?php elseif ($tab === 'inventario'): ?>
-                    <!-- PESTAÑA INVENTARIO -->
-                    <div class="charts-grid-row">
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Distribución de Stock por Categoría</h3>
-                            </div>
-                            <div style="flex: 1; position: relative; min-height: 280px;">
-                                <canvas id="inventoryBarChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-panel-card">
-                            <div class="chart-panel-header">
-                                <h3>Productos con Stock Crítico</h3>
-                            </div>
-                            <div class="report-table-wrapper">
-                                <table class="report-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Producto</th>
-                                            <th>Stock Act.</th>
-                                            <th>Mínimo</th>
-                                            <th>Estado</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php if (count($stockCritico) > 0): ?>
-                                            <?php foreach ($stockCritico as $sc): ?>
-                                                <?php 
-                                                    $stock = (int)$sc['stock_Actual'];
-                                                    $statusText = $stock === 0 ? "Sin Stock" : "Stock Bajo";
-                                                    $statusStyle = $stock === 0 ? "background-color:#f8d7da; color:#721c24;" : "background-color:#fff3cd; color:#856404;";
-                                                ?>
-                                                <tr>
-                                                    <td style="font-weight:700;"><?= htmlspecialchars($sc['nombre']); ?></td>
-                                                    <td><?= $stock; ?></td>
-                                                    <td><?= $sc['stock_Minimo']; ?></td>
-                                                    <td>
-                                                        <span style="padding: 4px 8px; border-radius: 8px; font-size:11px; font-weight:700; <?= $statusStyle; ?>">
-                                                            <?= $statusText; ?>
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                            <?php endforeach; ?>
-                                        <?php else: ?>
-                                            <tr>
-                                                <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 20px;">
-                                                    Todo en orden. No hay stock crítico.
-                                                </td>
-                                            </tr>
-                                        <?php endif; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="chart-panel-footer">
-                                <a href="inventario.php" class="btn-detail-link">Ajustar inventario <i class="fa-solid fa-arrow-right"></i></a>
-                            </div>
-                        </div>
-                    </div>
-
-                <?php endif; ?>
-            </section>
-        </main>
-    </div>
-
-    <!-- SCRIPT DE INICIALIZACIÓN DE GRÁFICOS DINÁMICOS -->
-    <script>
-        // CONFIGURACIÓN GLOBAL DE FUENTES Y ESTILOS CHART.JS
-        Chart.defaults.font.family = 'Montserrat';
-        Chart.defaults.font.weight = '600';
-        Chart.defaults.color = '#120e24';
-
-        <?php if ($tab === 'general'): ?>
-            // -----------------------------------------------------------
-            // CHART GENERAL
-            // -----------------------------------------------------------
-            const lineCtx = document.getElementById('lineChart').getContext('2d');
-            const lineLabels = <?= json_encode($diasArray); ?>;
-            const lineData = <?= json_encode($ventasDiaArray); ?>;
-
-            let chartDiario = new Chart(lineCtx, {
-                type: 'line',
-                data: {
-                    labels: lineLabels,
-                    datasets: [{
-                        label: 'Ventas ($)',
-                        data: lineData,
-                        borderColor: '#9b5de5',
-                        backgroundColor: 'rgba(155, 93, 229, 0.1)',
-                        borderWidth: 3,
-                        fill: true,
-                        tension: 0.3,
-                        pointBackgroundColor: '#f72585',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 5
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: context => 'Ventas: $' + context.raw.toLocaleString('es-CO')
-                            }
-                        }
-                    },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: '#f2e7fc' },
-                            ticks: { callback: val => '$' + val.toLocaleString('es-CO') }
-                        }
-                    }
-                }
-            });
-
-            function cambiarTipoGrafico(type) {
-                chartDiario.destroy();
-                chartDiario = new Chart(lineCtx, {
-                    type: type,
-                    data: {
-                        labels: lineLabels,
-                        datasets: [{
-                            label: 'Ventas ($)',
-                            data: lineData,
-                            borderColor: '#9b5de5',
-                            backgroundColor: type === 'bar' ? 'rgba(155, 93, 229, 0.7)' : 'rgba(155, 93, 229, 0.1)',
-                            borderWidth: type === 'bar' ? 0 : 3,
-                            fill: true,
-                            borderRadius: type === 'bar' ? 6 : 0,
-                            tension: 0.3,
-                            pointBackgroundColor: '#f72585',
-                            pointBorderColor: '#ffffff',
-                            pointBorderWidth: 2,
-                            pointRadius: type === 'bar' ? 0 : 5
-                        }]
-                    },
-                    options: chartDiario.options
-                });
-            }
-
-            // Dona
-            const donutCtx = document.getElementById('donutChart').getContext('2d');
-            const donutLabels = <?= json_encode($categoriasArray); ?>;
-            const donutData = <?= json_encode($totalesCatArray); ?>;
-            const donutColors = <?= json_encode($colorPalette); ?>;
-
-            new Chart(donutCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: donutLabels,
-                    datasets: [{
-                        data: donutData,
-                        backgroundColor: donutColors.slice(0, donutData.length),
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '60%',
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: context => context.label + ': $' + context.raw.toLocaleString('es-CO')
-                            }
-                        }
-                    }
-                }
-            });
-
-        <?php elseif ($tab === 'ventas'): ?>
-            // -----------------------------------------------------------
-            // CHART VENTAS
-            // -----------------------------------------------------------
-            const salesCtx = document.getElementById('salesLineChart').getContext('2d');
-            new Chart(salesCtx, {
-                type: 'line',
-                data: {
-                    labels: <?= json_encode($diasArray); ?>,
-                    datasets: [{
-                        label: 'Ventas ($)',
-                        data: <?= json_encode($ventasDiaArray); ?>,
-                        borderColor: '#3f37c9',
-                        backgroundColor: 'rgba(63, 55, 201, 0.1)',
-                        borderWidth: 3,
-                        fill: true,
-                        tension: 0.3,
-                        pointBackgroundColor: '#b5179e',
-                        pointBorderColor: '#ffffff',
-                        pointRadius: 5
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: '#ebd0f0' },
-                            ticks: { callback: val => '$' + val.toLocaleString('es-CO') }
-                        }
-                    }
-                }
-            });
-
-            // Metodo Pago Donut
-            const paymentCtx = document.getElementById('paymentDonutChart').getContext('2d');
-            new Chart(paymentCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: <?= json_encode($metodosArray); ?>,
-                    datasets: [{
-                        data: <?= json_encode($totalesMetodoArray); ?>,
-                        backgroundColor: ['#6f2dbd', '#f72585', '#3f37c9']
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '60%',
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: context => context.label + ': $' + context.raw.toLocaleString('es-CO')
-                            }
-                        }
-                    }
-                }
-            });
-
-        <?php elseif ($tab === 'productos'): ?>
-            // -----------------------------------------------------------
-            // CHART PRODUCTOS (Top 5 más vendidos)
-            // -----------------------------------------------------------
-            const prodCtx = document.getElementById('productsBarChart').getContext('2d');
-            new Chart(prodCtx, {
-                type: 'bar',
-                data: {
-                    labels: <?= json_encode($prodNombresArray); ?>,
-                    datasets: [{
-                        label: 'Unidades Vendidas',
-                        data: <?= json_encode($prodCantidadesArray); ?>,
-                        backgroundColor: 'rgba(247, 37, 133, 0.8)',
-                        borderRadius: 8,
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: '#ebd0f0' },
-                            ticks: { stepSize: 5 }
-                        }
-                    }
-                }
-            });
-
-        <?php elseif ($tab === 'clientes'): ?>
-            // -----------------------------------------------------------
-            // CHART CLIENTES (Top 5 mayor gasto)
-            // -----------------------------------------------------------
-            const cliCtx = document.getElementById('clientsBarChart').getContext('2d');
-            new Chart(cliCtx, {
-                type: 'bar',
-                data: {
-                    labels: <?= json_encode($clientesNombresArray); ?>,
-                    datasets: [{
-                        label: 'Gasto Total ($)',
-                        data: <?= json_encode($clientesMontosArray); ?>,
-                        backgroundColor: 'rgba(63, 55, 201, 0.8)',
-                        borderRadius: 8,
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: '#ebd0f0' },
-                            ticks: { callback: val => '$' + val.toLocaleString('es-CO') }
-                        }
-                    }
-                }
-            });
-
-        <?php elseif ($tab === 'inventario'): ?>
-            // -----------------------------------------------------------
-            // CHART INVENTARIO (Stock por categoría)
-            // -----------------------------------------------------------
-            const invCtx = document.getElementById('inventoryBarChart').getContext('2d');
-            new Chart(invCtx, {
-                type: 'bar',
-                data: {
-                    labels: <?= json_encode($stockCategoriasArray); ?>,
-                    datasets: [{
-                        label: 'Stock en unidades',
-                        data: <?= json_encode($stockTotalesArray); ?>,
-                        backgroundColor: 'rgba(111, 45, 189, 0.8)',
-                        borderRadius: 8,
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: '#ebd0f0' },
-                            ticks: { stepSize: 10 }
-                        }
-                    }
-                }
-            });
-        <?php endif; ?>
-    </script>
-</body>
-
-</html>
+<?php require_once __DIR__ . '/../Layouts/footer.php'; ?>

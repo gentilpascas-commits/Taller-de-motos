@@ -14,25 +14,13 @@ $registro = $_GET['registro'] ?? '';
     <style>
         .input-box.warning-orange {
             border: 2px solid #ff9800 !important;
-            border-radius: 8px;
+            border-radius: 12px;
             animation: pulseOrange 0.5s ease-in-out;
         }
         @keyframes pulseOrange {
             0% { transform: scale(1); }
             50% { transform: scale(1.02); }
             100% { transform: scale(1); }
-        }
-        .alert-red-banner {
-            background-color: #f8d7da;
-            color: #842029;
-            border: 1px solid #f5c2c7;
-            padding: 12px 16px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
         }
     </style>
 </head>
@@ -74,7 +62,7 @@ $registro = $_GET['registro'] ?? '';
             </div>
 
             <div class="image-section">
-                <img src="../public/img/tienda.png" alt="Electrochepe Motos" onerror="this.src='https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=500&auto=format&fit=crop&q=60'">
+                <img src="../public/img/moto_alto_cilindraje.jpg" alt="Electrochepe Motos - Superbike" onerror="this.src='../public/img/tienda.png'">
                 <p>GESTIÓN INTEGRAL DE MOTOCICLETAS</p>
             </div>
         </div>

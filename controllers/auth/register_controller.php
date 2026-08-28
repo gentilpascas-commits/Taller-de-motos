@@ -92,7 +92,8 @@ if ($nuevoId) {
     $_SESSION['user'] = $tokenPayload;
     $_SESSION['jwt_token'] = $jwtToken;
 
-    $redirectUrl = '../../views/cliente/dashboard_cliente.php';
+    $redirectHeader = '../../views/cliente/dashboard_cliente.php';
+    $redirectJs = 'cliente/dashboard_cliente.php';
 
     if ($isJson) {
         header('Content-Type: application/json');
@@ -100,12 +101,12 @@ if ($nuevoId) {
             'success' => true,
             'message' => 'Registro e inicio de sesión exitosos',
             'token' => $jwtToken,
-            'redirect' => $redirectUrl
+            'redirect' => $redirectJs
         ]);
         exit();
     }
 
-    header("Location: {$redirectUrl}");
+    header("Location: {$redirectHeader}");
     exit();
 } else {
     $msg = 'Error de base de datos al crear la cuenta.';

@@ -58,25 +58,25 @@ require_once __DIR__ . '/../Layouts/header.php';
             <div class="card" style="padding: 20px; border-radius: 12px;">
                 <h3><i class="fa-solid fa-wrench" style="color: #00f3ff;"></i> Órdenes de Trabajo</h3>
                 <p style="color: var(--text-muted); font-size: 13px;">Apertura de órdenes, asignación de mecánicos, checklist dinámico y repuestos.</p>
-                <a href="../../controllers/orden_trabajo_controller.php?action=listar" style="display: inline-block; padding: 10px 18px; background: var(--accent-gradient); color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px;">Ver Órdenes</a>
+                <a href="ordenes.php" style="display: inline-block; padding: 10px 18px; background: var(--accent-gradient); color: #000; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px;">Ver Órdenes</a>
             </div>
 
             <div class="card" style="padding: 20px; border-radius: 12px;">
                 <h3><i class="fa-solid fa-boxes-stacked" style="color: #ff9800;"></i> Catálogo de Inventario</h3>
                 <p style="color: var(--text-muted); font-size: 13px;">Control de repuestos, alertas de stock bajo y actualización de precios.</p>
-                <a href="../../controllers/inventario_controller.php?action=listar" style="display: inline-block; padding: 10px 18px; background: #ff9800; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px;">Gestionar Inventario</a>
+                <a href="inventario.php" style="display: inline-block; padding: 10px 18px; background: #ff9800; color: #000; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px;">Gestionar Inventario</a>
             </div>
 
             <div class="card" style="padding: 20px; border-radius: 12px;">
                 <h3><i class="fa-solid fa-file-invoice-dollar" style="color: #4caf50;"></i> Facturación y Pagos</h3>
                 <p style="color: var(--text-muted); font-size: 13px;">Generación de facturas con IVA 19%, registro de pagos y balance diario.</p>
-                <a href="../../controllers/factura_controller.php?action=historial" style="display: inline-block; padding: 10px 18px; background: #4caf50; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px;">Ver Facturación</a>
+                <a href="facturas.php" style="display: inline-block; padding: 10px 18px; background: #4caf50; color: #000; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px;">Ver Facturación</a>
             </div>
 
             <div class="card" style="padding: 20px; border-radius: 12px;">
                 <h3><i class="fa-solid fa-robot" style="color: #7964ff;"></i> Chat Técnico IA</h3>
                 <p style="color: var(--text-muted); font-size: 13px;">Asistencia técnica instantánea impulsada por la API de Google Gemini.</p>
-                <a href="../../controllers/ai_chat_controller.php?action=historial" style="display: inline-block; padding: 10px 18px; background: #7964ff; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px;">Abrir Chat IA</a>
+                <a href="chat_ia.php" style="display: inline-block; padding: 10px 18px; background: #7964ff; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px;">Abrir Chat IA</a>
             </div>
         </div>
     </main>

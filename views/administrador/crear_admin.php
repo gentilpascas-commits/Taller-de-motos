@@ -1,6 +1,6 @@
 <?php
-// Incluir la base de datos
-require_once __DIR__ . '/../../configuration/database.php';
+// Incluir la base de datos y modelos
+require_once __DIR__ . '/../../models/usuario_model.php';
 
 $mensaje = "";
 $tipo_alerta = "";
@@ -9,15 +9,15 @@ $titulo_alerta = "";
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $nombre = trim($_POST["nombre"] ?? '');
     $apellido = trim($_POST["apellido"] ?? '');
+    $nombreCompleto = trim($nombre . ' ' . $apellido);
     $documento = trim($_POST["documento"] ?? '');
     $telefono = trim($_POST["telefono"] ?? '');
-    $usuario = trim($_POST["usuario"] ?? '');
     $correo = trim($_POST["correo"] ?? '');
     $password = $_POST["password"] ?? '';
     $confirmar = $_POST["confirmar"] ?? '';
 
     // Validar campos obligatorios
-    if (empty($nombre) || empty($apellido) || empty($documento) || empty($usuario) || empty($correo) || empty($password) || empty($confirmar)) {
+    if (empty($nombre) || empty($documento) || empty($correo) || empty($password) || empty($confirmar)) {
         $mensaje = "Por favor, complete todos los campos requeridos.";
         $tipo_alerta = "warning";
         $titulo_alerta = "Campos incompletos";
@@ -28,54 +28,29 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $tipo_alerta = "error";
         $titulo_alerta = "Contraseñas no coinciden";
     } else {
-        // Verificar si el usuario o correo ya existen en la base de datos
-        $stmtCheck = $conn->prepare("SELECT id_Usuario FROM usuarios WHERE nombre_Usuario = ? OR correo = ?");
-        if ($stmtCheck) {
-            $stmtCheck->bind_param("ss", $usuario, $correo);
-            $stmtCheck->execute();
-            $stmtCheck->store_result();
-            $exists = $stmtCheck->num_rows > 0;
-            $stmtCheck->close();
-
-            if ($exists) {
-                $mensaje = "El nombre de usuario o correo electrónico ya se encuentra registrado.";
-                $tipo_alerta = "error";
-                $titulo_alerta = "Usuario existente";
+        $userModel = new UsuarioModel();
+        if ($userModel->emailExiste($correo)) {
+            $mensaje = "El correo electrónico ya se encuentra registrado.";
+            $tipo_alerta = "error";
+            $titulo_alerta = "Usuario existente";
+        } else {
+            $registrado = $userModel->crearUsuarioStaff([
+                'nombre' => $nombreCompleto,
+                'email' => $correo,
+                'password' => $password,
+                'rol' => 'admin',
+                'nit_cc' => $documento,
+                'telefono' => $telefono
+            ]);
+            
+            if ($registrado) {
+                $mensaje = "El administrador ha sido creado correctamente en el sistema.";
+                $tipo_alerta = "success";
+                $titulo_alerta = "¡Registro Exitoso!";
             } else {
-                // Registrar el nuevo administrador
-                $hashed_password = password_hash($password, PASSWORD_BCRYPT);
-                $id_rol = '1'; // Rol 1 = Administrador
-                $estado = 'Activo';
-
-                $stmtInsert = $conn->prepare("INSERT INTO usuarios (nombre, apellido, numero_Documento, id_Rol, telefono, correo, nombre_Usuario, contraseña, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                if ($stmtInsert) {
-                    $stmtInsert->bind_param("sssssssss", 
-                        $nombre, 
-                        $apellido, 
-                        $documento, 
-                        $id_rol, 
-                        $telefono, 
-                        $correo, 
-                        $usuario, 
-                        $hashed_password, 
-                        $estado
-                    );
-                    
-                    if ($stmtInsert->execute()) {
-                        $mensaje = "El administrador ha sido creado correctamente en el sistema.";
-                        $tipo_alerta = "success";
-                        $titulo_alerta = "¡Registro Exitoso!";
-                    } else {
-                        $mensaje = "Error al intentar registrar en la base de datos.";
-                        $tipo_alerta = "error";
-                        $titulo_alerta = "Error de inserción";
-                    }
-                    $stmtInsert->close();
-                } else {
-                    $mensaje = "Error de preparación de la consulta.";
-                    $tipo_alerta = "error";
-                    $titulo_alerta = "Error Interno";
-                }
+                $mensaje = "Error al intentar registrar en la base de datos.";
+                $tipo_alerta = "error";
+                $titulo_alerta = "Error de inserción";
             }
         }
     }

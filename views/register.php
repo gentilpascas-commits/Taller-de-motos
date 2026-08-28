@@ -121,7 +121,7 @@ $error = $_GET['error'] ?? '';
         </div>
 
         <div class="image-section">
-            <img src="../public/img/tienda.png" alt="Electrochepe Motos" onerror="this.src='https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=500&auto=format&fit=crop&q=60'">
+            <img src="../public/img/moto_alto_cilindraje.jpg" alt="Electrochepe Motos - Superbike" onerror="this.src='../public/img/tienda.png'">
             <p>BIENVENIDO A NUESTRO TALLER</p>
         </div>
     </div>
