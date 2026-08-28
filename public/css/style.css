@@ -1,3 +1,7 @@
+/* ==========================================================================
+   LANDING PAGE CSS — ELECTROCHEPE MOTOS (public/css/style.css)
+   ========================================================================== */
+
 * {
     margin: 0;
     padding: 0;
@@ -5,82 +9,157 @@
 }
 
 body {
-    font-family: "Segoe UI", sans-serif;
-    background: #f8f5ff;
-    color: #2d2d2d;
+    font-family: 'Inter', 'Montserrat', sans-serif;
+    background-color: var(--bg-main, #090c15);
+    color: var(--text-main, #f1f5f9);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
 }
 
-/* ENCABEZADO */
+/* ENCABEZADO GLASSMORPHIC DE ALTA GAMA */
 header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 20px 60px;
-    background: linear-gradient(90deg,
-            #1e1b2e,
-            #6b21a8);
-    border-bottom: 3px solid #d4af37;
+    padding: 18px 50px;
+    background: rgba(14, 19, 32, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.15);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.logo-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: radial-gradient(circle, rgba(0, 243, 255, 0.2) 0%, rgba(0, 119, 255, 0.1) 100%);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent, #00f3ff);
+    font-size: 24px;
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.25);
 }
 
 .logo h1 {
-    color: #d4af37;
-    font-size: 38px;
+    font-family: 'Orbitron', 'Montserrat', sans-serif;
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    margin: 0;
+    text-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
 }
 
 .logo p {
-    color: white;
-    font-size: 14px;
+    color: var(--text-muted, #94a3b8);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
 }
 
 nav ul {
     display: flex;
     list-style: none;
-    gap: 30px;
+    gap: 24px;
+    align-items: center;
 }
 
 nav a {
     text-decoration: none;
-    color: white;
-    font-weight: 600;
-    transition: 0.3s;
+    color: var(--text-muted, #94a3b8);
+    font-weight: 700;
+    font-size: 14px;
+    transition: all 0.25s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 8px;
 }
 
 nav a:hover {
-    color: #d4af37;
+    color: var(--accent, #00f3ff);
+    background: rgba(0, 243, 255, 0.08);
+    text-shadow: 0 0 8px rgba(0, 243, 255, 0.4);
 }
 
-/* SECCIÓN PRINCIPAL */
+/* HERO SECTION SEAMLESS */
 .hero {
     display: flex;
     justify-content: center;
     align-items: center;
     text-align: center;
-    min-height: 500px;
-    padding: 80px 20px;
-    background: linear-gradient(135deg,
-            #f3e8ff,
-            #e9d5ff,
-            #d8b4fe);
+    min-height: calc(85vh - 80px);
+    padding: 90px 20px;
+    background: radial-gradient(circle at 50% 35%, rgba(0, 243, 255, 0.12) 0%, rgba(9, 12, 21, 1) 75%);
+    position: relative;
 }
 
 .hero-content {
-    max-width: 800px;
+    max-width: 900px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.hero-icon-ring {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 243, 255, 0.25) 0%, rgba(9, 12, 21, 0.5) 70%);
+    border: 1px solid rgba(0, 243, 255, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent, #00f3ff);
+    font-size: 42px;
+    margin-bottom: 30px;
+    box-shadow: 0 0 35px rgba(0, 243, 255, 0.35);
+    animation: floatRing 4s ease-in-out infinite;
+}
+
+@keyframes floatRing {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
 }
 
 .hero h2 {
-    font-size: 60px;
-    color: #5b21b6;
-    margin-bottom: 25px;
+    font-family: 'Orbitron', 'Montserrat', sans-serif;
+    font-size: 48px;
+    font-weight: 900;
+    line-height: 1.18;
+    margin-bottom: 22px;
+    background: linear-gradient(135deg, #ffffff 30%, var(--accent, #00f3ff) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.02em;
 }
 
 .hero p {
-    font-size: 22px;
-    color: #4b5563;
-    line-height: 1.8;
+    font-size: 18px;
+    color: var(--text-muted, #94a3b8);
+    line-height: 1.7;
     margin-bottom: 40px;
+    max-width: 760px;
 }
 
-/* BOTONES */
+/* BOTONES DE ACCIÓN PRINCIPALES */
 .buttons {
     display: flex;
     justify-content: center;
@@ -89,96 +168,146 @@ nav a:hover {
 
 .btn-primary,
 .btn-secondary {
-    padding: 15px 35px;
+    padding: 16px 36px;
     text-decoration: none;
     border-radius: 12px;
-    font-weight: bold;
-    transition: 0.3s;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.03em;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .btn-primary {
-    background: #d4af37;
-    color: white;
+    background: var(--accent-gradient, linear-gradient(135deg, #00f3ff 0%, #0077ff 100%));
+    color: #000000;
+    box-shadow: 0 4px 20px rgba(0, 243, 255, 0.35);
+}
+
+.btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(0, 243, 255, 0.55);
+    color: #000000;
 }
 
 .btn-secondary {
-    background: white;
-    color: #6b21a8;
-    border: 2px solid #6b21a8;
+    background: rgba(255, 255, 255, 0.04);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-.btn-primary:hover,
 .btn-secondary:hover {
-    transform: translateY(-5px);
+    background: rgba(0, 243, 255, 0.1);
+    border-color: var(--accent, #00f3ff);
+    color: var(--accent, #00f3ff);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 243, 255, 0.2);
 }
 
-/* MÓDULOS */
+/* MÓDULOS DE SERVICIO Y TARJETAS */
 .modules {
     display: grid;
-    grid-template-columns: repeat(auto-fit,
-            minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 30px;
-    padding: 80px 60px;
+    padding: 80px 50px;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
 }
 
 .card {
-    background: white;
-    padding: 35px;
+    background: rgba(17, 23, 38, 0.75);
+    backdrop-filter: blur(12px);
+    padding: 38px 28px;
     border-radius: 20px;
     text-align: center;
-    border: 2px solid #e9d5ff;
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-    transition: 0.4s;
-
+    border: 1px solid var(--border-color, #1e293b);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
 
 .card:hover {
-    transform: translateY(-10px);
-    border-color: #d4af37;
+    transform: translateY(-8px);
+    border-color: var(--accent, #00f3ff);
+    box-shadow: 0 15px 35px rgba(0, 243, 255, 0.18);
+}
+
+.card-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: rgba(0, 243, 255, 0.1);
+    color: var(--accent, #00f3ff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin-bottom: 22px;
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.15);
 }
 
 .card h3 {
-    color: #6b21a8;
-    margin-bottom: 15px;
-    font-size: 24px;
+    color: #ffffff;
+    margin-bottom: 12px;
+    font-size: 20px;
+    font-weight: 700;
 }
 
 .card p {
-    color: #6b7280;
+    color: var(--text-muted, #94a3b8);
+    font-size: 14px;
+    line-height: 1.6;
 }
 
 /* PIE DE PÁGINA */
 footer {
-    background: #1e1b2e;
-    color: white;
+    background: #0e1320;
+    color: var(--text-muted, #94a3b8);
     text-align: center;
-    padding: 25px;
-    border-top: 3px solid #d4af37;
+    padding: 30px;
+    border-top: 1px solid var(--border-color, #1e293b);
+    margin-top: auto;
+    font-size: 14px;
+}
+
+footer strong {
+    color: var(--accent, #00f3ff);
 }
 
 /* RESPONSIVE */
 @media (max-width: 768px) {
-
     header {
         flex-direction: column;
-        gap: 20px;
+        gap: 16px;
         padding: 20px;
     }
 
     nav ul {
         flex-wrap: wrap;
         justify-content: center;
+        gap: 12px;
     }
 
     .hero h2 {
-        font-size: 42px;
+        font-size: 32px;
     }
 
     .hero p {
-        font-size: 18px;
+        font-size: 15px;
     }
 
     .buttons {
         flex-direction: column;
+        width: 100%;
+    }
+
+    .modules {
+        padding: 40px 20px;
     }
 }

@@ -1,98 +1,450 @@
-/* =========================================================
-   SISTEMA DE TEMAS VISUALES (U.H.04) - ELECTROCHEPE MOTOS
-   ========================================================= */
+/* ==========================================================================
+   SISTEMA DE TEMAS VISUALES Y MAESTRO UI — ELECTROCHEPE MOTOS
+   Mantenimiento de Motocicletas, Repuestos y Electromovilidad
+   ========================================================================== */
 
-/* 1. Oscuro Noche (Fondo negro profundo + acentos cian/neón) */
-body.theme-oscuro {
-    --bg-main: #0a0c10;
-    --bg-card: #12161f;
-    --bg-sidebar: #0e1118;
-    --border-color: #1e2638;
-    --text-main: #e6edf3;
-    --text-muted: #8b949e;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap');
+
+/* ==========================================================================
+   1. VARIABLES DE TEMA
+   ========================================================================== */
+
+/* 1.1 Oscuro Noche (Cyberpunk / Electric Cyan & Racing Carbon - Predeterminado) */
+:root, body, body.theme-oscuro {
+    --bg-main: #090c15;
+    --bg-card: #111726;
+    --bg-card-hover: #172033;
+    --bg-sidebar: #0b0e19;
+    --bg-header: #0e1320;
+    --border-color: #1e293b;
+    --border-color-glow: rgba(0, 243, 255, 0.3);
+    
+    --text-main: #f1f5f9;
+    --text-muted: #cbd5e1;
+    --text-inverse: #090c15;
+
+    --sidebar-text: #e2e8f0;
+    --sidebar-text-hover: #ffffff;
+
     --accent: #00f3ff;
-    --accent-hover: #00b8cc;
+    --accent-hover: #00c8d4;
+    --accent-glow: rgba(0, 243, 255, 0.25);
     --accent-gradient: linear-gradient(135deg, #00f3ff 0%, #0077ff 100%);
-    --card-shadow: 0 8px 24px rgba(0, 243, 255, 0.08);
+    
+    --secondary-accent: #38bdf8;
+    --danger: #ff3366;
+    --danger-glow: rgba(255, 51, 102, 0.25);
+    --warning: #ffb703;
+    --warning-glow: rgba(255, 183, 3, 0.25);
+    --success: #10b981;
+    --success-glow: rgba(16, 185, 129, 0.25);
+    --info: #0284c7;
+
+    /* Badges de Estado Taller */
+    --badge-diag-bg: rgba(255, 183, 3, 0.15);
+    --badge-diag-color: #ffb703;
+    --badge-repar-bg: rgba(0, 243, 255, 0.15);
+    --badge-repar-color: #00f3ff;
+    --badge-listo-bg: rgba(16, 185, 129, 0.15);
+    --badge-listo-color: #10b981;
+    --badge-entre-bg: rgba(14, 165, 233, 0.15);
+    --badge-entre-color: #38bdf8;
+    --badge-cance-bg: rgba(255, 51, 102, 0.15);
+    --badge-cance-color: #ff3366;
+
+    --card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 243, 255, 0.05);
+    --input-bg: #161e31;
+    --input-border: #26334d;
 }
 
-/* 2. Twilight (Tonos azul marino, tipografía clara) */
+body.theme-oscuro .sidebar {
+    background-color: #0b0e19 !important;
+    border-right-color: #1e293b !important;
+}
+body.theme-oscuro .sidebar .nav-link {
+    color: #cbd5e1 !important;
+}
+body.theme-oscuro .sidebar .nav-link i {
+    color: #00f3ff !important;
+}
+body.theme-oscuro .sidebar .nav-link:hover,
+body.theme-oscuro .sidebar .nav-link.active {
+    background-color: rgba(0, 243, 255, 0.1) !important;
+    color: #ffffff !important;
+}
+
+/* 1.2 Twilight (Cobalto / Neón Púrpura) */
 body.theme-twilight {
-    --bg-main: #141b2d;
-    --bg-card: #1f2940;
-    --bg-sidebar: #192237;
-    --border-color: #2e3d5c;
-    --text-main: #ffffff;
-    --text-muted: #94a3b8;
-    --accent: #7964ff;
-    --accent-hover: #624bff;
-    --accent-gradient: linear-gradient(135deg, #7964ff 0%, #b5179e 100%);
-    --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --bg-card-hover: #27354d;
+    --bg-sidebar: #0d1322;
+    --bg-header: #151e30;
+    --border-color: #334155;
+    --border-color-glow: rgba(121, 100, 255, 0.3);
+    
+    --text-main: #f8fafc;
+    --text-muted: #cbd5e1;
+    --text-inverse: #0f172a;
+
+    --sidebar-text: #e2e8f0;
+    --sidebar-text-hover: #ffffff;
+
+    --accent: #818cf8;
+    --accent-hover: #6366f1;
+    --accent-glow: rgba(129, 140, 248, 0.3);
+    --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    
+    --secondary-accent: #c084fc;
+    --danger: #f43f5e;
+    --danger-glow: rgba(244, 63, 94, 0.3);
+    --warning: #fbbf24;
+    --warning-glow: rgba(251, 191, 36, 0.3);
+    --success: #34d399;
+    --success-glow: rgba(52, 211, 153, 0.3);
+    --info: #38bdf8;
+
+    --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    --input-bg: #172133;
+    --input-border: #2e3c54;
 }
 
-/* 3. Día Claro (Fondos blancos/grises alto contraste) */
+body.theme-twilight .sidebar {
+    background-color: #0d1322 !important;
+    border-right-color: #334155 !important;
+}
+body.theme-twilight .sidebar .nav-link {
+    color: #cbd5e1 !important;
+}
+body.theme-twilight .sidebar .nav-link i {
+    color: #818cf8 !important;
+}
+body.theme-twilight .sidebar .nav-link:hover,
+body.theme-twilight .sidebar .nav-link.active {
+    background-color: rgba(129, 140, 248, 0.15) !important;
+    color: #ffffff !important;
+}
+
+/* 1.3 Día Claro (Titanio / Plata / Azul Carreras) */
 body.theme-claro {
-    --bg-main: #f4f6f9;
+    --bg-main: #f1f5f9;
     --bg-card: #ffffff;
-    --bg-sidebar: #1e293b;
-    --border-color: #e2e8f0;
+    --bg-card-hover: #f8fafc;
+    --bg-sidebar: #ffffff;
+    --bg-header: #ffffff;
+    --border-color: #cbd5e1;
+    --border-color-glow: rgba(2, 132, 199, 0.3);
+    
     --text-main: #0f172a;
-    --text-muted: #64748b;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --accent-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
-    --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --text-muted: #334155;
+    --text-inverse: #ffffff;
+
+    --sidebar-text: #1e293b;
+    --sidebar-text-hover: #0284c7;
+
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --accent-glow: rgba(2, 132, 199, 0.2);
+    --accent-gradient: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+    
+    --secondary-accent: #3b82f6;
+    --danger: #e11d48;
+    --danger-glow: rgba(225, 29, 72, 0.15);
+    --warning: #d97706;
+    --warning-glow: rgba(217, 119, 6, 0.15);
+    --success: #059669;
+    --success-glow: rgba(5, 150, 105, 0.15);
+    --info: #0284c7;
+
+    --badge-diag-bg: #fef3c7;
+    --badge-diag-color: #b45309;
+    --badge-repar-bg: #e0f2fe;
+    --badge-repar-color: #0369a1;
+    --badge-listo-bg: #d1fae5;
+    --badge-listo-color: #047857;
+    --badge-entre-bg: #e0e7ff;
+    --badge-entre-color: #4338ca;
+    --badge-cance-bg: #ffe4e6;
+    --badge-cance-color: #be123c;
+
+    --card-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    --input-bg: #f8fafc;
+    --input-border: #cbd5e1;
 }
 
-/* 4. Predeterminado del Sistema */
+body.theme-claro .sidebar {
+    background-color: #ffffff !important;
+    border-right-color: #cbd5e1 !important;
+}
+body.theme-claro .sidebar .nav-link {
+    color: #334155 !important;
+}
+body.theme-claro .sidebar .nav-link i {
+    color: #0284c7 !important;
+}
+body.theme-claro .sidebar .nav-link:hover,
+body.theme-claro .sidebar .nav-link.active {
+    background-color: rgba(2, 132, 199, 0.08) !important;
+    color: #0284c7 !important;
+}
+
+/* 1.4 Predeterminado del Sistema */
 @media (prefers-color-scheme: light) {
     body.theme-sistema {
-        --bg-main: #f4f6f9;
+        --bg-main: #f1f5f9;
         --bg-card: #ffffff;
-        --bg-sidebar: #1e293b;
-        --border-color: #e2e8f0;
+        --bg-card-hover: #f8fafc;
+        --bg-sidebar: #ffffff;
+        --bg-header: #ffffff;
+        --border-color: #cbd5e1;
         --text-main: #0f172a;
-        --text-muted: #64748b;
-        --accent: #2563eb;
-        --accent-hover: #1d4ed8;
-        --accent-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
-        --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --text-muted: #334155;
+        --accent: #0284c7;
+        --accent-hover: #0369a1;
+        --accent-gradient: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+        --card-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+        --input-bg: #f8fafc;
+        --input-border: #cbd5e1;
+    }
+    body.theme-sistema .sidebar {
+        background-color: #ffffff !important;
+        border-right-color: #cbd5e1 !important;
+    }
+    body.theme-sistema .sidebar .nav-link {
+        color: #334155 !important;
+    }
+    body.theme-sistema .sidebar .nav-link i {
+        color: #0284c7 !important;
     }
 }
 
 @media (prefers-color-scheme: dark) {
     body.theme-sistema {
-        --bg-main: #0a0c10;
-        --bg-card: #12161f;
-        --bg-sidebar: #0e1118;
-        --border-color: #1e2638;
-        --text-main: #e6edf3;
-        --text-muted: #8b949e;
+        --bg-main: #090c15;
+        --bg-card: #111726;
+        --bg-card-hover: #172033;
+        --bg-sidebar: #0b0e19;
+        --bg-header: #0e1320;
+        --border-color: #1e293b;
+        --text-main: #f1f5f9;
+        --text-muted: #cbd5e1;
         --accent: #00f3ff;
-        --accent-hover: #00b8cc;
+        --accent-hover: #00c8d4;
         --accent-gradient: linear-gradient(135deg, #00f3ff 0%, #0077ff 100%);
-        --card-shadow: 0 8px 24px rgba(0, 243, 255, 0.08);
+        --card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+        --input-bg: #161e31;
+        --input-border: #26334d;
+    }
+    body.theme-sistema .sidebar {
+        background-color: #0b0e19 !important;
+        border-right-color: #1e293b !important;
+    }
+    body.theme-sistema .sidebar .nav-link {
+        color: #cbd5e1 !important;
+    }
+    body.theme-sistema .sidebar .nav-link i {
+        color: #00f3ff !important;
     }
 }
 
-/* Aplicación global de variables de tema */
+/* ==========================================================================
+   2. REGLAS BASE GLOBALES
+   ========================================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
 body {
-    background-color: var(--bg-main, #0a0c10) !important;
-    color: var(--text-main, #e6edf3) !important;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-main) !important;
+    color: var(--text-main) !important;
+    font-family: 'Inter', 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     transition: background-color 0.3s ease, color 0.3s ease;
     margin: 0;
     padding: 0;
+    min-height: 100vh;
+    line-height: 1.5;
 }
 
-.theme-card, .card, .stat-card, .modal-content, .table-container {
-    background-color: var(--bg-card, #12161f) !important;
-    border: 1px solid var(--border-color, #1e2638) !important;
-    color: var(--text-main, #e6edf3) !important;
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Montserrat', sans-serif;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    margin-top: 0;
+}
+
+.brand-font {
+    font-family: 'Orbitron', 'Montserrat', sans-serif;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+/* ==========================================================================
+   3. ESTILOS DE COMPONENTES REUTILIZABLES (MOTOS UI)
+   ========================================================================== */
+
+/* Tarjetas */
+.card, .stat-card, .theme-card, .modal-content {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-main) !important;
     box-shadow: var(--card-shadow);
+    border-radius: 14px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.sidebar {
-    background-color: var(--bg-sidebar, #0e1118) !important;
-    border-right: 1px solid var(--border-color, #1e2638) !important;
+.card:hover, .stat-card:hover {
+    border-color: var(--border-color-glow) !important;
+}
+
+/* Insignias de Estado de Mantenimiento / Reparación */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.badge-diagnostico {
+    background-color: var(--badge-diag-bg);
+    color: var(--badge-diag-color);
+    border: 1px solid rgba(255, 183, 3, 0.3);
+}
+
+.badge-reparacion {
+    background-color: var(--badge-repar-bg);
+    color: var(--badge-repar-color);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+}
+
+.badge-listo {
+    background-color: var(--badge-listo-bg);
+    color: var(--badge-listo-color);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.badge-entregado {
+    background-color: var(--badge-entre-bg);
+    color: var(--badge-entre-color);
+    border: 1px solid rgba(14, 165, 233, 0.3);
+}
+
+.badge-cancelado {
+    background-color: var(--badge-cance-bg);
+    color: var(--badge-cance-color);
+    border: 1px solid rgba(255, 51, 102, 0.3);
+}
+
+/* Botones de Alto Rendimiento */
+.btn-electric {
+    background: var(--accent-gradient);
+    color: #000000;
+    font-weight: 800;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 15px var(--accent-glow);
+    text-decoration: none;
+}
+
+.btn-electric:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px var(--accent-glow);
+    color: #000000;
+}
+
+.btn-secondary-outline {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+
+.btn-secondary-outline:hover {
+    background: var(--accent-glow);
+    transform: translateY(-2px);
+}
+
+/* Controles de Formulario */
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select, textarea {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--input-border) !important;
+    color: var(--text-main) !important;
+    border-radius: 10px;
+    padding: 11px 16px;
+    outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px var(--accent-glow) !important;
+}
+
+/* Tablas del Taller */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+}
+
+table.moto-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 14px;
+}
+
+table.moto-table th {
+    background-color: rgba(255, 255, 255, 0.03);
+    color: var(--text-muted);
+    font-weight: 700;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-color);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+}
+
+table.moto-table td {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-main);
+}
+
+table.moto-table tbody tr:hover {
+    background-color: var(--bg-card-hover);
+}
+
+/* Animaciones */
+@keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 10px var(--accent-glow); }
+    50% { box-shadow: 0 0 25px var(--accent-glow); }
+}
+
+.glow-animation {
+    animation: pulseGlow 3s infinite ease-in-out;
 }

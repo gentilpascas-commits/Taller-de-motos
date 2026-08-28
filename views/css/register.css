@@ -1,172 +1,79 @@
-* {
+/* ==========================================================================
+   PÁGINA DE REGISTRO — ELECTROCHEPE MOTOS (views/css/register.css)
+   ========================================================================== */
 
+* {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-
 }
 
 body {
-
-    font-family: "Montserrat", sans-serif;
-
+    font-family: "Inter", "Montserrat", sans-serif;
     min-height: 100vh;
-
     display: flex;
-
     justify-content: center;
-
     align-items: center;
-
-    background: linear-gradient(
-        90deg,
-        #f7dbe4,
-        #f2d3de,
-        #efd1dd
-    );
-
+    background: radial-gradient(circle at 50% 35%, rgba(0, 243, 255, 0.1) 0%, rgba(9, 12, 21, 1) 75%);
+    background-color: var(--bg-main, #090c15);
+    color: var(--text-main, #f1f5f9);
+    padding: 30px 20px;
 }
 
 .register-container {
-
-    width: 1000px;
-
-    background: white;
-
-    border-radius: 30px;
-
-    padding: 45px;
-
+    width: 1080px;
+    max-width: 100%;
+    background: var(--bg-card, #111726);
+    border-radius: 24px;
+    padding: 40px;
     display: flex;
+    border: 1px solid var(--border-color, #1e293b);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(0, 243, 255, 0.08);
+    position: relative;
+    overflow: hidden;
+}
 
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
-
+.register-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--accent-gradient, linear-gradient(90deg, #00f3ff 0%, #0077ff 100%));
 }
 
 .form-section {
-
-    flex: 1;
-
-    padding-right: 40px;
-
+    flex: 1.2;
+    padding-right: 45px;
 }
 
 .form-section h1 {
-
+    font-family: 'Orbitron', 'Montserrat', sans-serif;
     text-align: center;
-
-    color: #6f2dbd;
-
-    font-size: 70px;
-
-    font-weight: 300;
+    color: var(--accent, #00f3ff);
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    text-shadow: 0 0 15px rgba(0, 243, 255, 0.35);
 }
 
 .form-section h3 {
     text-align: center;
-    margin-bottom: 30px;
-}
-
-label {
-    display: block;
-    margin-bottom: 8px;
-}
-
-.input-box {
-    display: flex;
-    align-items: center;
-    padding: 14px 18px;
-    margin-bottom: 18px;
-    border-radius: 30px;
-    background: #f3f3f3;
-    transition: 0.3s;
-}
-
-.input-box:hover {
-    box-shadow: 0 0 12px rgba(111, 45, 189, 0.2);
-}
-
-.input-box input {
-    width: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
-    padding: 0 10px;
-    font-family: inherit;
-}
-
-#togglePassword,
-#toggleConfirmPassword {
-    cursor: pointer;
-}
-
-button {
-    width: 100%;
-    padding: 18px;
-    border: none;
-    border-radius: 35px;
-    margin-top: 10px;
-    font-family: inherit;
-    font-size: 22px;
+    font-size: 13px;
     font-weight: 700;
-    cursor: pointer;
-    background: linear-gradient(90deg,#b85ce8,#8f7cff);
-    transition: 0.3s;
-}
-
-button:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 25px rgba(184, 92, 232, 0.4);
-}
-
-.login-link {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin-top: 30px;
-}
-
-.login-link a {
-    text-decoration: none;
-    padding: 10px 30px;
-    border-radius: 30px;
-    color: #6f2dbd;
-    background: #f3cad9;
-    transition: 0.3s;
-}
-
-.login-link a:hover {
-    transform: translateY(-3px);
-}
-
-.image-section {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-}
-
-.image-section img {
-    width: 280px;
-}
-
-.image-section h2 {
-    color: #5f2d8b;
-    font-size: 50px;
-}
-
-.image-section p {
-    color: #5f2d8b;
-    font-size: 26px;
-    font-weight: 700;
+    margin-bottom: 25px;
+    color: var(--text-muted, #94a3b8);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
 }
 
 .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 20px;
+    row-gap: 5px;
 }
 
 .form-group {
@@ -174,16 +81,183 @@ button:hover {
     flex-direction: column;
 }
 
-@media (max-width: 900px) {
-
-    .register-container {
-        width: 95%;
-        flex-direction: column;
-    }
-
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted, #94a3b8);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
 }
 
-@media (max-width: 768px) {
+.input-box {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border-radius: 12px;
+    background: var(--input-bg, #161e31);
+    border: 1px solid var(--input-border, #26334d);
+    transition: all 0.25s ease;
+}
+
+.input-box:focus-within,
+.input-box:hover {
+    border-color: var(--accent, #00f3ff);
+    box-shadow: 0 0 16px rgba(0, 243, 255, 0.2);
+}
+
+.input-box i {
+    color: var(--accent, #00f3ff);
+    font-size: 15px;
+}
+
+.input-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent !important;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #ffffff !important;
+}
+
+.input-box input::placeholder {
+    color: #64748b;
+}
+
+/* PREVENIR FONDO BLANCO DE AUTOFILL EN CHROME/EDGE */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #161e31 inset !important;
+    -webkit-text-fill-color: #ffffff !important;
+    caret-color: #ffffff !important;
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+#togglePassword,
+#toggleConfirmPassword {
+    cursor: pointer;
+    color: var(--text-muted, #94a3b8);
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+#togglePassword:hover,
+#toggleConfirmPassword:hover {
+    transform: scale(1.15);
+    color: var(--accent, #00f3ff);
+}
+
+button[type="submit"] {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    margin-top: 10px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    background: var(--accent-gradient, linear-gradient(135deg, #00f3ff 0%, #0077ff 100%));
+    color: #000000;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0, 243, 255, 0.3);
+    text-transform: uppercase;
+}
+
+button[type="submit"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(0, 243, 255, 0.5);
+    color: #000000;
+}
+
+.login-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 25px;
+    font-size: 14px;
+    color: var(--text-muted, #94a3b8);
+}
+
+.login-link a {
+    text-decoration: none;
+    padding: 6px 14px;
+    border-radius: 8px;
+    color: var(--accent, #00f3ff);
+    background: rgba(0, 243, 255, 0.1);
+    border: 1px solid rgba(0, 243, 255, 0.2);
+    font-weight: 700;
+    transition: all 0.3s ease;
+}
+
+.login-link a:hover {
+    background: var(--accent, #00f3ff);
+    color: #000000;
+    box-shadow: 0 4px 15px rgba(0, 243, 255, 0.3);
+}
+
+.image-section {
+    flex: 0.8;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    background: radial-gradient(circle at 50% 50%, rgba(0, 243, 255, 0.12) 0%, rgba(13, 18, 30, 0.95) 75%);
+    border-radius: 20px;
+    padding: 40px 20px;
+    border: 1px solid rgba(0, 243, 255, 0.15);
+    box-shadow: inset 0 0 30px rgba(0, 243, 255, 0.05);
+}
+
+.image-section img {
+    width: 280px;
+    max-width: 95%;
+    height: auto;
+    margin-bottom: 25px;
+    filter: drop-shadow(0 0 25px rgba(0, 243, 255, 0.4));
+    border-radius: 16px;
+    animation: floatMotorcycle 4s ease-in-out infinite;
+}
+
+@keyframes floatMotorcycle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+
+.image-section p {
+    color: var(--accent, #00f3ff);
+    font-family: 'Orbitron', 'Montserrat', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+}
+
+@media (max-width: 900px) {
+    .register-container {
+        flex-direction: column;
+        padding: 30px 20px;
+    }
+
+    .form-section {
+        padding-right: 0;
+    }
+
+    .image-section {
+        margin-top: 30px;
+    }
+}
+
+@media (max-width: 600px) {
     .form-grid {
         grid-template-columns: 1fr;
     }
