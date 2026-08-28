@@ -61,7 +61,7 @@ require_once __DIR__ . '/../Layouts/header.php';
                             </div>
                             <h3 style="margin: 0 0 5px 0; font-size: 20px;"><?= htmlspecialchars($m['marca'] . ' ' . $m['modelo']) ?></h3>
                             <p style="color: var(--text-muted); font-size: 14px; margin: 0 0 15px 0;">Año: <?= htmlspecialchars($m['anio']) ?></p>
-                            <a href="../../controllers/cita_controller.php?action=listar" style="display: block; text-align: center; padding: 8px 12px; background: rgba(255,255,255,0.05); color: var(--text-main); text-decoration: none; border-radius: 6px; font-size: 13px; font-weight: 600;">
+                            <a href="agendar_cita.php" style="display: block; text-align: center; padding: 8px 12px; background: rgba(255,255,255,0.05); color: var(--text-main); text-decoration: none; border-radius: 6px; font-size: 13px; font-weight: 600;">
                                 Agendar Mantenimiento
                             </a>
                         </div>
@@ -151,7 +151,16 @@ require_once __DIR__ . '/../Layouts/header.php';
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                Swal.fire('¡Moto Registrada!', 'La motocicleta se registró correctamente.', 'success').then(() => location.reload());
+                // Cerrar automáticamente la ventana flotante de registro de moto
+                document.getElementById('modalRegisterMoto').style.display = 'none';
+                
+                Swal.fire({
+                    title: '¡Moto Registrada!',
+                    text: 'La motocicleta se registró correctamente.',
+                    icon: 'success',
+                    confirmButtonColor: '#00f3ff',
+                    confirmButtonText: 'OK'
+                }).then(() => location.reload());
             } else {
                 Swal.fire('Error al Registrar', data.message || 'No se pudo guardar la moto.', 'error');
             }

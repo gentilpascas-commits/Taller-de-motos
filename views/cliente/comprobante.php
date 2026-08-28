@@ -1,350 +1,277 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-// Protección básica de acceso
-if (!isset($_SESSION['usuario'])) {
+if (!isset($_SESSION['id_usuario'])) {
     header("Location: ../login.php");
     exit();
 }
 
-require_once __DIR__ . '/../../configuration/database.php';
+require_once __DIR__ . '/../../models/factura_model.php';
 
-$id_Venta = isset($_GET['id']) ? intval($_GET['id']) : 0;
-if ($id_Venta <= 0) {
-    die("ID de venta inválido.");
+$idFactura = isset($_GET['id']) ? intval($_GET['id']) : 0;
+if ($idFactura <= 0) {
+    die("ID de factura inválido.");
 }
 
-// Obtener datos de la venta y del cliente para validar pertenencia
-$query = "SELECT v.fecha_Venta, v.subtotal, v.descuento, v.total, v.metodo_Pago, v.estado, 
-                 c.nombre AS cliente_nombre, c.apellido AS cliente_apellido, c.numero_Documento, c.telefono,
-                 u.numero_Documento AS user_documento, u.id_Rol
-          FROM venta v 
-          JOIN cliente c ON v.id_Cliente = c.id_Cliente 
-          LEFT JOIN usuarios u ON u.id_Usuario = ?
-          WHERE v.id_Venta = ?";
-$stmt = $conn->prepare($query);
-$id_Usuario = $_SESSION['id_Usuario'];
-$stmt->bind_param("ii", $id_Usuario, $id_Venta);
-$stmt->execute();
-$res = $stmt->get_result();
-$venta = $res->fetch_assoc();
-$stmt->close();
+$facturaModel = new FacturaModel();
+$factura = $facturaModel->obtenerPorId($idFactura);
 
-if (!$venta) {
-    die("Comprobante no encontrado.");
+if (!$factura) {
+    die("Factura no encontrada.");
 }
 
-// Validar que el cliente tenga permiso de ver este comprobante:
-// Debe ser el propio cliente (su numero_Documento en usuarios coincide con el del cliente) o ser Admin/Vendedor (id_Rol 1 o 2).
-if ($venta['id_Rol'] == '3' && $venta['user_documento'] !== $venta['numero_Documento']) {
-    die("Acceso denegado: No tiene permisos para visualizar este comprobante.");
+// Validar que el cliente tenga permiso de ver la factura
+$userId = $_SESSION['id_usuario'];
+$userRol = $_SESSION['user']['rol'] ?? '';
+
+if ($userRol === 'cliente' && $factura['id_cliente'] != $userId) {
+    die("Acceso denegado: No tienes permisos para visualizar esta factura.");
 }
 
-// Obtener detalles de productos
-$detalles = [];
-$query = "SELECT d.cantidad, d.precio_Unitario, d.subtotal, p.nombre AS producto_nombre, p.codigo_Producto 
-          FROM detalle_venta d 
-          JOIN producto p ON d.id_Producto = p.id_Producto 
-          WHERE d.id_Venta = ?";
-$stmt = $conn->prepare($query);
-$stmt->bind_param("i", $id_Venta);
-$stmt->execute();
-$res = $stmt->get_result();
-while ($row = $res->fetch_assoc()) {
-    $detalles[] = $row;
-}
-$stmt->close();
-
-// Obtener datos del comprobante (número y fecha de generación si existe)
-$query = "SELECT numero_Comprobante, fecha_Generacion FROM comprobante_venta WHERE id_Venta = ?";
-$stmt = $conn->prepare($query);
-$stmt->bind_param("i", $id_Venta);
-$stmt->execute();
-$res = $stmt->get_result();
-$comprobante = $res->fetch_assoc();
-$stmt->close();
-
-$nroComprobante = $comprobante['numero_Comprobante'] ?? sprintf("FAC-%06d", $id_Venta);
-$fechaEmision = $comprobante['fecha_Generacion'] ?? $venta['fecha_Venta'];
+$subtotal = (float)$factura['desglose_mano_obra'] + (float)$factura['desglose_repuestos'];
+$impuestos = (float)$factura['impuestos'];
+$total = (float)$factura['total'];
+$nroFactura = sprintf("FAC-%05d", $factura['id']);
 ?>
 
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Comprobante <?= htmlspecialchars($nroComprobante); ?> | SIVC</title>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Factura <?= $nroFactura ?> | ELECTROCHEPE MOTOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         body {
-            font-family: 'Montserrat', sans-serif;
-            background-color: #f5f5f5;
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0e19;
+            color: #f1f5f9;
             margin: 0;
-            padding: 20px;
-            color: #333;
+            padding: 30px 15px;
         }
 
-        .comprobante-card {
-            background-color: #fff;
-            max-width: 600px;
+        .factura-box {
+            background: #111726;
+            max-width: 700px;
             margin: 0 auto;
             border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            border: 1px solid #1e293b;
             padding: 40px;
-            box-sizing: border-box;
-            border: 1px solid #eee;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
         }
 
         .header {
-            text-align: center;
-            border-bottom: 2px dashed #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #1e293b;
             padding-bottom: 25px;
             margin-bottom: 25px;
         }
 
-        .header h1 {
-            margin: 0;
-            color: #6f2dbd;
-            font-size: 28px;
-            font-weight: 700;
-        }
-
-        .header p {
-            margin: 5px 0 0;
-            color: #777;
-            font-size: 14px;
+        .brand {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px;
+            color: #00f3ff;
+            font-weight: 800;
         }
 
         .info-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 15px;
+            gap: 20px;
             margin-bottom: 30px;
             font-size: 14px;
         }
 
-        .info-block strong {
+        .info-block label {
             display: block;
-            color: #555;
-            margin-bottom: 3px;
+            color: #94a3b8;
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 4px;
         }
 
-        .info-block span {
-            color: #222;
-        }
-
-        .table-title {
-            font-size: 16px;
-            font-weight: 600;
-            color: #6f2dbd;
-            margin-bottom: 12px;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 5px;
-        }
-
-        table {
+        .table-detalles {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 30px;
             font-size: 14px;
         }
 
-        th {
-            background-color: #f9f9f9;
+        .table-detalles th {
+            background: rgba(255,255,255,0.03);
+            color: #94a3b8;
+            text-transform: uppercase;
+            font-size: 11px;
+            padding: 12px;
             text-align: left;
-            padding: 10px;
-            color: #555;
-            font-weight: 600;
+            border-bottom: 1px solid #1e293b;
         }
 
-        td {
-            padding: 12px 10px;
-            border-bottom: 1px solid #eee;
+        .table-detalles td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #1e293b;
         }
 
-        .text-right {
-            text-align: right;
-        }
-
-        .totals-section {
-            width: 50%;
+        .totales-box {
+            width: 280px;
             margin-left: auto;
             font-size: 14px;
         }
 
-        .totals-row {
+        .totales-row {
             display: flex;
             justify-content: space-between;
             padding: 8px 0;
-            color: #555;
+            color: #94a3b8;
         }
 
-        .totals-row.grand-total {
-            border-top: 2px solid #6f2dbd;
-            font-weight: 700;
-            font-size: 18px;
-            color: #6f2dbd;
+        .totales-row.total-final {
+            border-top: 2px solid #00f3ff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            color: #10b981;
+            font-weight: bold;
             padding-top: 12px;
-            margin-top: 5px;
-        }
-
-        .footer {
-            text-align: center;
-            margin-top: 40px;
-            font-size: 12px;
-            color: #999;
-            border-top: 1px dashed #eee;
-            padding-top: 20px;
         }
 
         .actions-bar {
-            max-width: 600px;
-            margin: 20px auto 0;
+            max-width: 700px;
+            margin: 25px auto 0 auto;
             display: flex;
-            justify-content: space-between;
             gap: 15px;
         }
 
-        .btn {
+        .btn-action {
             flex: 1;
             padding: 14px;
-            border-radius: 30px;
+            border-radius: 12px;
             border: none;
-            font-family: inherit;
-            font-weight: 600;
+            font-weight: 800;
             font-size: 14px;
             cursor: pointer;
-            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
             text-decoration: none;
-            transition: 0.3s;
-        }
-
-        .btn-primary {
-            background: linear-gradient(90deg, #b85ce8, #8f7cff);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            box-shadow: 0 5px 15px rgba(184, 92, 232, 0.4);
-            transform: translateY(-2px);
-        }
-
-        .btn-secondary {
-            background-color: #e0e0e0;
-            color: #333;
-        }
-
-        .btn-secondary:hover {
-            background-color: #d5d5d5;
-            transform: translateY(-2px);
         }
 
         @media print {
-            body {
-                background-color: white;
-                padding: 0;
-            }
-
-            .comprobante-card {
-                box-shadow: none;
-                border: none;
-                padding: 0;
-                max-width: 100%;
-            }
-
-            .actions-bar {
-                display: none;
-            }
+            body { background: white; color: black; padding: 0; }
+            .factura-box { background: white; border: none; box-shadow: none; padding: 0; color: black; }
+            .brand { color: #0284c7; }
+            .actions-bar { display: none; }
         }
     </style>
 </head>
-
 <body>
 
-    <div class="comprobante-card">
+    <div class="factura-box" id="facturaContainer">
         <div class="header">
-            <h1>SIVC</h1>
-            <p>Sistema Integral de Ventas y Control</p>
-            <p>Comprobante Oficial de Compra</p>
+            <div>
+                <div class="brand"><i class="fa-solid fa-motorcycle"></i> ELECTROCHEPE MOTOS</div>
+                <div style="color: #94a3b8; font-size: 12px; margin-top: 4px;">Taller Especializado y Electromovilidad</div>
+                <div style="color: #94a3b8; font-size: 12px;">NIT: 900.123.456-7 | Bogotá, Colombia</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-family: 'Orbitron', sans-serif; font-size: 24px; color: #00f3ff; font-weight: bold;"><?= $nroFactura ?></div>
+                <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">Fecha: <?= date('d/m/Y H:i', strtotime($factura['created_at'])) ?></div>
+                <div style="margin-top: 6px;">
+                    <span style="background: <?= $factura['estado'] === 'pagada' ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)' ?>; color: <?= $factura['estado'] === 'pagada' ? '#10b981' : '#f59e0b' ?>; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase;">
+                        <?= strtoupper($factura['estado']) ?>
+                    </span>
+                </div>
+            </div>
         </div>
 
         <div class="info-grid">
             <div class="info-block">
-                <strong>Nro. Comprobante</strong>
-                <span><?= htmlspecialchars($nroComprobante); ?></span>
+                <label>Datos del Cliente</label>
+                <strong><?= htmlspecialchars($factura['cliente_nombre']) ?></strong><br>
+                <span>NIT/CC: <?= htmlspecialchars($factura['nit_cc'] ?? 'N/A') ?></span><br>
+                <span>Tel: <?= htmlspecialchars($factura['telefono'] ?? 'N/A') ?></span>
             </div>
             <div class="info-block">
-                <strong>Fecha de Emisión</strong>
-                <span><?= date('d/m/Y h:i A', strtotime($fechaEmision)); ?></span>
-            </div>
-            <div class="info-block" style="grid-column: span 2;">
-                <strong>Cliente</strong>
-                <span><?= htmlspecialchars($venta['cliente_nombre'] . ' ' . $venta['cliente_apellido']); ?> (Doc: <?= htmlspecialchars($venta['numero_Documento']); ?>)</span>
-            </div>
-            <div class="info-block">
-                <strong>Método de Pago</strong>
-                <span><?= htmlspecialchars($venta['metodo_Pago']); ?></span>
-            </div>
-            <div class="info-block">
-                <strong>Estado de Transacción</strong>
-                <span><?= htmlspecialchars($venta['estado']); ?></span>
+                <label>Motocicleta Atendida</label>
+                <strong><?= htmlspecialchars($factura['marca'] . ' ' . $factura['modelo']) ?></strong><br>
+                <span style="color: #00f3ff; font-weight: bold;">PLACA: <?= htmlspecialchars($factura['placa']) ?></span>
             </div>
         </div>
 
-        <div class="table-title">Detalle de Compra</div>
-        <table>
+        <table class="table-detalles">
             <thead>
                 <tr>
-                    <th>Producto</th>
-                    <th class="text-right" style="width: 80px;">Cant.</th>
-                    <th class="text-right" style="width: 100px;">P. Unit</th>
-                    <th class="text-right" style="width: 120px;">Subtotal</th>
+                    <th>DESCRIPCIÓN DEL SERVICIO Y COMPONENTES</th>
+                    <th style="text-align: right;">SUBTOTAL</th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($detalles as $det): ?>
-                    <tr>
-                        <td>
-                            <strong><?= htmlspecialchars($det['producto_nombre']); ?></strong><br>
-                            <small style="color: #777;">Cód: <?= htmlspecialchars($det['codigo_Producto']); ?></small>
-                        </td>
-                        <td class="text-right"><?= htmlspecialchars($det['cantidad']); ?></td>
-                        <td class="text-right">$<?= number_format($det['precio_Unitario'], 0, ',', '.'); ?></td>
-                        <td class="text-right">$<?= number_format($det['subtotal'], 0, ',', '.'); ?></td>
-                    </tr>
-                <?php endforeach; ?>
+                <tr>
+                    <td>
+                        <strong>Mano de Obra Especializada</strong><br>
+                        <span style="font-size: 12px; color: #94a3b8;">Inspección técnica, diagnóstico y mantenimiento general</span>
+                    </td>
+                    <td style="text-align: right; font-weight: bold;">$<?= number_format((float)$factura['desglose_mano_obra'], 0, ',', '.') ?></td>
+                </tr>
+                <tr>
+                    <td>
+                        <strong>Consumo de Repuestos y Materiales</strong><br>
+                        <span style="font-size: 12px; color: #94a3b8;">Lubricantes, insumos y repuestos instalados en la orden</span>
+                    </td>
+                    <td style="text-align: right; font-weight: bold;">$<?= number_format((float)$factura['desglose_repuestos'], 0, ',', '.') ?></td>
+                </tr>
             </tbody>
         </table>
 
-        <div class="totals-section">
-            <div class="totals-row">
-                <span>Subtotal</span>
-                <span>$<?= number_format($venta['subtotal'], 0, ',', '.'); ?></span>
+        <div class="totales-box">
+            <div class="totales-row">
+                <span>Subtotal Neto</span>
+                <span>$<?= number_format($subtotal, 0, ',', '.') ?></span>
             </div>
-            <?php if ($venta['descuento'] > 0): ?>
-                <div class="totals-row">
-                    <span>Descuento</span>
-                    <span>-$<?= number_format($venta['descuento'], 0, ',', '.'); ?></span>
-                </div>
-            <?php endif; ?>
-            <div class="totals-row grand-total">
+            <div class="totales-row">
+                <span>Impuesto IVA (19%)</span>
+                <span>$<?= number_format($impuestos, 0, ',', '.') ?></span>
+            </div>
+            <div class="totales-row total-final">
                 <span>TOTAL</span>
-                <span>$<?= number_format($venta['total'], 0, ',', '.'); ?></span>
+                <span>$<?= number_format($total, 0, ',', '.') ?> COP</span>
             </div>
         </div>
 
-        <div class="footer">
-            <p>Gracias por tu preferencia y confianza.</p>
-            <p>© <?= date('Y'); ?> SIVC - Todos los derechos reservados.</p>
+        <div style="margin-top: 40px; border-top: 1px dashed #1e293b; padding-top: 20px; text-align: center; color: #94a3b8; font-size: 12px;">
+            Gracias por confiar en <strong>ELECTROCHEPE MOTOS</strong>. Conserva esta factura para la garantía de tus servicios.
         </div>
     </div>
 
     <div class="actions-bar">
-        <button class="btn btn-secondary" onclick="window.close();">Cerrar Ventana</button>
-        <button class="btn btn-primary" onclick="window.print();">Descargar / Imprimir</button>
+        <button onclick="window.close()" class="btn-action" style="background: #1e293b; color: #fff;">
+            <i class="fa-solid fa-xmark"></i> Cerrar
+        </button>
+        <button onclick="descargarPDF()" class="btn-action" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff;">
+            <i class="fa-solid fa-file-pdf"></i> Descargar Factura en PDF
+        </button>
     </div>
 
-</body>
+<script>
+function descargarPDF() {
+    const element = document.getElementById('facturaContainer');
+    const opt = {
+        margin: 10,
+        filename: 'Factura_<?= $nroFactura ?>_ELECTROCHEPE_MOTOS.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, backgroundColor: '#111726' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    html2pdf().set(opt).from(element).save();
+}
+</script>
 
+</body>
 </html>
