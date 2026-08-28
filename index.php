@@ -8,20 +8,20 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once __DIR__ . '/../configuration/load_config.php';
-require_once __DIR__ . '/../configuration/jwt_helper.php';
+require_once __DIR__ . '/configuration/load_config.php';
+require_once __DIR__ . '/configuration/jwt_helper.php';
 
 // Si ya hay una sesión activa con JWT válido, redirigir a su panel correspondiente
 if (isset($_SESSION['id_usuario']) && isset($_SESSION['user']['rol'])) {
     $rol = $_SESSION['user']['rol'];
     if ($rol === 'admin') {
-        header("Location: ../views/administrador/dashboar_admi.php");
+        header("Location: views/administrador/dashboar_admi.php");
         exit();
     } elseif ($rol === 'mecanico') {
-        header("Location: ../views/mecanico/dashboard_mecanico.php");
+        header("Location: views/mecanico/dashboard_mecanico.php");
         exit();
     } elseif ($rol === 'cliente') {
-        header("Location: ../views/cliente/dashboard_cliente.php");
+        header("Location: views/cliente/dashboard_cliente.php");
         exit();
     }
 }
@@ -32,8 +32,8 @@ if (isset($_SESSION['id_usuario']) && isset($_SESSION['user']['rol'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ELECTROCHEPE MOTOS | Taller de Motocicletas y Electromovilidad</title>
-    <link rel="stylesheet" href="../Styles/temas.css">
-    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="Styles/temas.css">
+    <link rel="stylesheet" href="public/css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 </head>
 <body class="theme-oscuro">
@@ -49,8 +49,8 @@ if (isset($_SESSION['id_usuario']) && isset($_SESSION['user']['rol'])) {
         </div>
         <nav>
             <ul>
-                <li><a href="../views/login.php"><i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión</a></li>
-                <li><a href="../views/register.php"><i class="fa-solid fa-user-plus"></i> Registro de Cliente</a></li>
+                <li><a href="views/login.php"><i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión</a></li>
+                <li><a href="views/register.php"><i class="fa-solid fa-user-plus"></i> Registro de Cliente</a></li>
             </ul>
         </nav>
     </header>
@@ -63,8 +63,8 @@ if (isset($_SESSION['id_usuario']) && isset($_SESSION['user']['rol'])) {
             <h2>POTENCIA Y CONTROL PARA TU TALLER DE MOTOCICLETAS</h2>
             <p>Plataforma avanzada de gestión para talleres de motocicletas. Control en tiempo real de órdenes de trabajo, inventario de repuestos, agenda de citas, facturación y diagnóstico técnico con Inteligencia Artificial.</p>
             <div class="buttons">
-                <a href="../views/login.php" class="btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Acceso al Sistema</a>
-                <a href="../views/register.php" class="btn-secondary"><i class="fa-solid fa-user-plus"></i> Registrar mi Moto</a>
+                <a href="views/login.php" class="btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Acceso al Sistema</a>
+                <a href="views/register.php" class="btn-secondary"><i class="fa-solid fa-user-plus"></i> Registrar mi Moto</a>
             </div>
         </div>
     </main>
