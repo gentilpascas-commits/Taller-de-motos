@@ -1,96 +1,97 @@
+<?php
+/**
+ * Punto de entrada principal y enrutador base
+ * ELECTROCHEPE MOTOS
+ */
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+require_once __DIR__ . '/../configuration/load_config.php';
+require_once __DIR__ . '/../configuration/jwt_helper.php';
+
+// Si ya hay una sesión activa con JWT válido, redirigir a su panel correspondiente
+if (isset($_SESSION['id_usuario']) && isset($_SESSION['user']['rol'])) {
+    $rol = $_SESSION['user']['rol'];
+    if ($rol === 'admin') {
+        header("Location: ../views/administrador/dashboar_admi.php");
+        exit();
+    } elseif ($rol === 'mecanico') {
+        header("Location: ../views/mecanico/dashboard_mecanico.php");
+        exit();
+    } elseif ($rol === 'cliente') {
+        header("Location: ../views/cliente/dashboard_cliente.php");
+        exit();
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
-
     <meta charset="UTF-8">
-    <meta name="viewport"content="width=device-width, initial-scale=1.0">
-    <title>SIVC | Sistema Integral de Ventas y Control</title>
-    <link rel="stylesheet" href="css/style.css">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELECTROCHEPE MOTOS | Sistema de Gestión de Taller</title>
+    <link rel="stylesheet" href="../Styles/temas.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <style>
+        .hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .hero h1 {
+            font-size: 3.2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #00f3ff 0%, #0077ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 650px;
+            color: var(--text-muted, #8b949e);
+            margin-bottom: 30px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 20px;
+        }
+        .btn {
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #6f2dbd 0%, #b5179e 100%);
+            color: #fff;
+        }
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid #00f3ff;
+            color: #00f3ff;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,243,255,0.2);
+        }
+    </style>
 </head>
-
-<body>
-
-    <header>
-
-        <div class="logo">
-            <h1>SIVC</h1>
-            <p>Sistema Integral de Ventas y Control</p>
+<body class="theme-oscuro">
+    <div class="hero">
+        <i class="fa-solid fa-motorcycle" style="font-size: 72px; color: #00f3ff; margin-bottom: 20px;"></i>
+        <h1>ELECTROCHEPE MOTOS</h1>
+        <p>Sistema de gestión integral para taller mecánico de motocicletas. Control de órdenes de trabajo, inventario, citas, facturación y asistencia con IA.</p>
+        <div class="btn-group">
+            <a href="../views/login.php" class="btn btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión</a>
+            <a href="../views/register.php" class="btn btn-secondary"><i class="fa-solid fa-user-plus"></i> Registrarse</a>
         </div>
-
-        <nav>
-
-            <ul>
-                <li><a href="#">Inicio</a></li>
-                <li><a href="../views/login.php">Ingresar</a></li>
-                <li><a href="../views/register.php">Registrarse</a></li>
-            </ul>
-        </nav>
-    </header>
-
-    <section class="hero">
-        <div class="hero-content">
-            <h2>
-                Gestiona tu tienda de barrio
-                desde un solo lugar
-            </h2>
-
-            <p>
-                Controla el inventario, registra ventas,
-                administra clientes, supervisa vendedores
-                y genera reportes en tiempo real.
-            </p>
-
-            <div class="buttons">
-                <a href="../views/login.php" class="btn-primary">
-                    Iniciar sesión
-                </a>
-
-                <a href="../views/register.php" class="btn-secondary">
-                    Crear cuenta
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <section class="modules">
-        <div class="card">
-            <h3>Inventario</h3>
-            <p>Control y administración de productos.</p>
-        </div>
-
-        <div class="card">
-            <h3>Ventas</h3>
-            <p>Registro y seguimiento de las ventas.</p>
-        </div>
-
-        <div class="card">
-            <h3>Clientes</h3>
-            <p>Administración de clientes y créditos.</p>
-        </div>
-
-        <div class="card">
-            <h3>Reportes</h3>
-            <p>Generación de informes y estadísticas.</p>
-        </div>
-
-        <div class="card">
-            <h3>Vendedores</h3>
-            <p>Gestión del personal de ventas.</p>
-        </div>
-
-        <div class="card">
-            <h3>Configuración</h3>
-            <p>Configuración general del sistema.</p>
-        </div>
-
-    </section>
-
-    <footer>
-        <p>© 2026 SIVC | Sistema Integral de Ventas y Control</p>
-    </footer>
-
+    </div>
 </body>
-
 </html>
