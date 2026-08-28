@@ -63,6 +63,38 @@ class CitaModel {
         $stmt = $this->pdo->prepare("UPDATE citas SET estado = ? WHERE id = ?");
         $success = $stmt->execute([$nuevoEstado, $id_cita]);
 
+        if ($success && $nuevoEstado === 'confirmada') {
+            // Obtener la cita para auto-crear la orden de trabajo de la motocicleta
+            $stmtC = $this->pdo->prepare("SELECT * FROM citas WHERE id = ?");
+            $stmtC->execute([$id_cita]);
+            $cita = $stmtC->fetch();
+
+            if ($cita) {
+                // Verificar si ya existe una orden activa para esta motocicleta
+                $stmtOrdChk = $this->pdo->prepare("SELECT id FROM ordenes_trabajo WHERE id_moto = ? AND estado != 'completado'");
+                $stmtOrdChk->execute([$cita['id_moto']]);
+                if (!$stmtOrdChk->fetch()) {
+                    $diagnostico = "Mantenimiento agendado por cita para el " . date('d/m/Y', strtotime($cita['fecha'])) . " a las " . $cita['hora'];
+                    if (!empty($cita['notas'])) {
+                        $diagnostico .= ". Observaciones cliente: " . $cita['notas'];
+                    }
+
+                    $checklistDefecto = json_encode([
+                        'revision_aceite' => false,
+                        'inspeccion_frenos' => false,
+                        'presion_llantas' => false,
+                        'sistema_electrico' => false
+                    ]);
+
+                    $stmtInsOrd = $this->pdo->prepare("
+                        INSERT INTO ordenes_trabajo (id_moto, id_mecanico, diagnostico, estado, checklist, progreso, fecha_inicio, total) 
+                        VALUES (?, NULL, ?, 'pendiente', ?, 0, NOW(), 0.00)
+                    ");
+                    $stmtInsOrd->execute([$cita['id_moto'], $diagnostico, $checklistDefecto]);
+                }
+            }
+        }
+
         return ['success' => $success];
     }
 

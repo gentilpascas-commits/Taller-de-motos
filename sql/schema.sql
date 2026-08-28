@@ -3,8 +3,8 @@
 -- Sistema de gestión integral para taller de motocicletas
 -- =========================================================
 
-CREATE DATABASE IF NOT EXISTS `electrochepe_motos` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `electrochepe_motos`;
+CREATE DATABASE IF NOT EXISTS `motos_bd` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `motos_bd`;
 
 -- 1. Tabla: usuarios
 DROP TABLE IF EXISTS `sesiones_chat_ia`;

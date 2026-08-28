@@ -35,6 +35,10 @@ class RepuestoModel {
         return $stmt->fetchAll();
     }
 
+    public function listarTodos() {
+        return $this->listarInventario();
+    }
+
     public function obtenerPorId($id) {
         $stmt = $this->pdo->prepare("SELECT * FROM repuestos WHERE id = ?");
         $stmt->execute([$id]);
@@ -99,5 +103,44 @@ class RepuestoModel {
         $stmt = $this->pdo->prepare("UPDATE repuestos SET stock = stock - ? WHERE id = ?");
         $success = $stmt->execute([$cantidad, $id]);
         return ['success' => $success];
+    }
+
+    public function importarRepuestos($lista) {
+        $insertados = 0;
+        $actualizados = 0;
+
+        foreach ($lista as $r) {
+            $nombre = trim($r['nombre'] ?? '');
+            if (empty($nombre)) continue;
+
+            $categoria = !empty($r['categoria']) ? trim($r['categoria']) : 'General';
+            $descripcion = trim($r['descripcion'] ?? '');
+            $precio = (float)($r['precio'] ?? 0);
+            $stock = (int)($r['stock'] ?? 0);
+
+            // Verificar si el repuesto ya existe por nombre
+            $stmtChk = $this->pdo->prepare("SELECT id FROM repuestos WHERE LOWER(nombre) = LOWER(?)");
+            $stmtChk->execute([$nombre]);
+            $existente = $stmtChk->fetch();
+
+            if ($existente) {
+                $stmtUpd = $this->pdo->prepare("
+                    UPDATE repuestos 
+                    SET categoria = ?, descripcion = ?, precio = ?, stock = stock + ? 
+                    WHERE id = ?
+                ");
+                $stmtUpd->execute([$categoria, $descripcion, $precio, $stock, $existente['id']]);
+                $actualizados++;
+            } else {
+                $stmtIns = $this->pdo->prepare("
+                    INSERT INTO repuestos (nombre, categoria, descripcion, precio, stock) 
+                    VALUES (?, ?, ?, ?, ?)
+                ");
+                $stmtIns->execute([$nombre, $categoria, $descripcion, $precio, $stock]);
+                $insertados++;
+            }
+        }
+
+        return ['success' => true, 'insertados' => $insertados, 'actualizados' => $actualizados];
     }
 }

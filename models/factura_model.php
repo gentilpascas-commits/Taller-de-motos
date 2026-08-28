@@ -22,15 +22,17 @@ class FacturaModel {
             return ['success' => false, 'message' => 'Orden de trabajo no encontrada.'];
         }
 
-        if ($orden['estado'] !== 'completado') {
-            return ['success' => false, 'message' => 'Solo se pueden generar facturas para órdenes de trabajo completadas.'];
-        }
-
         // Verificar si ya existe factura para esta orden
         $stmtChk = $this->pdo->prepare("SELECT id FROM facturas WHERE id_orden = ?");
         $stmtChk->execute([$id_orden]);
         if ($stmtChk->fetch()) {
             return ['success' => false, 'message' => 'Ya existe una factura generada para esta orden de trabajo.'];
+        }
+
+        // Marcar la orden como completada automáticamente al facturar
+        if ($orden['estado'] !== 'completado') {
+            $stmtComplete = $this->pdo->prepare("UPDATE ordenes_trabajo SET estado = 'completado', completed_at = NOW() WHERE id = ?");
+            $stmtComplete->execute([$id_orden]);
         }
 
         $desgloseRepuestos = (float)$orden['total']; // Total acumulado de repuestos
@@ -57,6 +59,30 @@ class FacturaModel {
         }
 
         return ['success' => false, 'message' => 'Error al guardar la factura en la base de datos.'];
+    }
+
+    public function editarFactura($id_factura, $manoObra, $repuestosCost, $estado) {
+        $subtotal = $manoObra + $repuestosCost;
+        $impuestos = $subtotal * 0.19;
+        $total = $subtotal + $impuestos;
+
+        $fechaPagoSql = ($estado === 'pagada') ? "fecha_pago = COALESCE(fecha_pago, NOW())" : "fecha_pago = NULL";
+
+        $stmt = $this->pdo->prepare("
+            UPDATE facturas 
+            SET desglose_mano_obra = ?, desglose_repuestos = ?, impuestos = ?, total = ?, estado = ?, {$fechaPagoSql} 
+            WHERE id = ?
+        ");
+        $success = $stmt->execute([
+            $manoObra,
+            $repuestosCost,
+            $impuestos,
+            $total,
+            $estado,
+            $id_factura
+        ]);
+
+        return ['success' => $success, 'total' => $total];
     }
 
     public function marcarComoPagada($id_factura) {

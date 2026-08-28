@@ -25,6 +25,10 @@ class UsuarioModel {
         return $stmt->fetch();
     }
 
+    public function obtenerPorId($id) {
+        return $this->buscarPorId($id);
+    }
+
     public function emailExiste($email, $excludeId = null) {
         if ($excludeId) {
             $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM usuarios WHERE email = ? AND id != ?");
@@ -137,5 +141,39 @@ class UsuarioModel {
         $stmt = $this->pdo->prepare("SELECT id, nombre, email, nit_cc, telefono, direccion, ciudad FROM usuarios WHERE rol = 'cliente' ORDER BY nombre ASC");
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    public function listarTodos() {
+        $stmt = $this->pdo->prepare("SELECT id, nombre, email, rol, nit_cc, telefono, direccion, ciudad, avatar, created_at FROM usuarios ORDER BY nombre ASC");
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function editarUsuarioAdmin($id, $datos) {
+        $fields = ["nombre = ?", "email = ?", "rol = ?", "nit_cc = ?", "telefono = ?", "direccion = ?", "ciudad = ?"];
+        $params = [
+            $datos['nombre'],
+            $datos['email'],
+            $datos['rol'],
+            $datos['nit_cc'],
+            $datos['telefono'],
+            $datos['direccion'],
+            $datos['ciudad']
+        ];
+
+        if (!empty($datos['password'])) {
+            $fields[] = "password_hash = ?";
+            $params[] = password_hash($datos['password'], PASSWORD_BCRYPT);
+        }
+
+        $params[] = $id;
+        $sql = "UPDATE usuarios SET " . implode(", ", $fields) . " WHERE id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute($params);
+    }
+
+    public function eliminarUsuario($id) {
+        $stmt = $this->pdo->prepare("DELETE FROM usuarios WHERE id = ?");
+        return $stmt->execute([$id]);
     }
 }

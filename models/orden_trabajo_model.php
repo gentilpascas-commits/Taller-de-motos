@@ -195,4 +195,38 @@ class OrdenTrabajoModel {
         $stmt->execute([$id_orden]);
         return $stmt->fetchAll();
     }
+
+    public function aceptarOrdenMecanico($id_orden, $id_mecanico) {
+        // 1. Verificar si el mecánico ya tiene múltiples órdenes activas 'en_progreso'
+        $stmtChkMec = $this->pdo->prepare("SELECT COUNT(*) FROM ordenes_trabajo WHERE id_mecanico = ? AND estado = 'en_progreso'");
+        $stmtChkMec->execute([$id_mecanico]);
+        $ordenesActivas = (int)$stmtChkMec->fetchColumn();
+
+        if ($ordenesActivas >= 5) {
+            return ['success' => false, 'message' => 'Límite alcanzado: Tienes 5 órdenes en progreso simultáneamente.'];
+        }
+
+        // 2. Verificar que la orden exista y esté disponible
+        $stmtChkOrd = $this->pdo->prepare("SELECT id, id_mecanico, estado FROM ordenes_trabajo WHERE id = ?");
+        $stmtChkOrd->execute([$id_orden]);
+        $orden = $stmtChkOrd->fetch();
+
+        if (!$orden) {
+            return ['success' => false, 'message' => 'Orden de trabajo no encontrada.'];
+        }
+
+        if ($orden['id_mecanico'] !== null && $orden['id_mecanico'] != $id_mecanico) {
+            return ['success' => false, 'message' => 'Esta orden de trabajo ya fue asignada a otro mecánico.'];
+        }
+
+        // 3. Asignar la orden al mecánico y actualizar a 'en_progreso'
+        $stmtAssign = $this->pdo->prepare("UPDATE ordenes_trabajo SET id_mecanico = ?, estado = 'en_progreso' WHERE id = ?");
+        $success = $stmtAssign->execute([$id_mecanico, $id_orden]);
+
+        if ($success) {
+            return ['success' => true, 'message' => 'Has aceptado la orden de trabajo exitosamente.'];
+        }
+
+        return ['success' => false, 'message' => 'Error al asignar la orden de trabajo.'];
+    }
 }
