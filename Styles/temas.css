@@ -1,0 +1,98 @@
+/* =========================================================
+   SISTEMA DE TEMAS VISUALES (U.H.04) - ELECTROCHEPE MOTOS
+   ========================================================= */
+
+/* 1. Oscuro Noche (Fondo negro profundo + acentos cian/neón) */
+body.theme-oscuro {
+    --bg-main: #0a0c10;
+    --bg-card: #12161f;
+    --bg-sidebar: #0e1118;
+    --border-color: #1e2638;
+    --text-main: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #00f3ff;
+    --accent-hover: #00b8cc;
+    --accent-gradient: linear-gradient(135deg, #00f3ff 0%, #0077ff 100%);
+    --card-shadow: 0 8px 24px rgba(0, 243, 255, 0.08);
+}
+
+/* 2. Twilight (Tonos azul marino, tipografía clara) */
+body.theme-twilight {
+    --bg-main: #141b2d;
+    --bg-card: #1f2940;
+    --bg-sidebar: #192237;
+    --border-color: #2e3d5c;
+    --text-main: #ffffff;
+    --text-muted: #94a3b8;
+    --accent: #7964ff;
+    --accent-hover: #624bff;
+    --accent-gradient: linear-gradient(135deg, #7964ff 0%, #b5179e 100%);
+    --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* 3. Día Claro (Fondos blancos/grises alto contraste) */
+body.theme-claro {
+    --bg-main: #f4f6f9;
+    --bg-card: #ffffff;
+    --bg-sidebar: #1e293b;
+    --border-color: #e2e8f0;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+    --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* 4. Predeterminado del Sistema */
+@media (prefers-color-scheme: light) {
+    body.theme-sistema {
+        --bg-main: #f4f6f9;
+        --bg-card: #ffffff;
+        --bg-sidebar: #1e293b;
+        --border-color: #e2e8f0;
+        --text-main: #0f172a;
+        --text-muted: #64748b;
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --accent-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+        --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    body.theme-sistema {
+        --bg-main: #0a0c10;
+        --bg-card: #12161f;
+        --bg-sidebar: #0e1118;
+        --border-color: #1e2638;
+        --text-main: #e6edf3;
+        --text-muted: #8b949e;
+        --accent: #00f3ff;
+        --accent-hover: #00b8cc;
+        --accent-gradient: linear-gradient(135deg, #00f3ff 0%, #0077ff 100%);
+        --card-shadow: 0 8px 24px rgba(0, 243, 255, 0.08);
+    }
+}
+
+/* Aplicación global de variables de tema */
+body {
+    background-color: var(--bg-main, #0a0c10) !important;
+    color: var(--text-main, #e6edf3) !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    margin: 0;
+    padding: 0;
+}
+
+.theme-card, .card, .stat-card, .modal-content, .table-container {
+    background-color: var(--bg-card, #12161f) !important;
+    border: 1px solid var(--border-color, #1e2638) !important;
+    color: var(--text-main, #e6edf3) !important;
+    box-shadow: var(--card-shadow);
+}
+
+.sidebar {
+    background-color: var(--bg-sidebar, #0e1118) !important;
+    border-right: 1px solid var(--border-color, #1e2638) !important;
+}
